@@ -7,7 +7,7 @@ from mathutils import Vector
 from ..bridge import document
 from ..core import ops
 from ..core.errors import InvalidInputError, KernelError
-from ..interaction import picking
+from ..interaction import gizmo_math, picking
 from ..interaction.modal import ShapeTool
 
 
@@ -23,6 +23,14 @@ class FaceDistanceTool(ShapeTool):
     """A distance measured along the normal of the first selected face."""
 
     _normal = None
+
+    def gizmo(self, context):
+        """An arrow on the face, pointing the way the distance grows."""
+        if self._normal is None or self._pivot is None:
+            return []
+        value = self._current
+        origin = self._pivot + self._normal * value
+        return gizmo_math.arrow_handle(tuple(origin), tuple(self._normal), self.gizmo_size(context))
 
     def set_pivot(self, obj, face_id):
         try:

@@ -99,8 +99,9 @@ def test_snap_priority_grid_and_toggles():
     candidates = [("midpoint", (1, 0), "m"), ("endpoint", (6, 0), "e"), ("endpoint", (99, 0), "far")]
     assert snap_math.best(candidates, (0, 0)) == ("endpoint", "e")
     assert snap_math.best(candidates, (500, 0)) is None
-    assert snap_math.grid_step(0.01) == pytest.approx(1.0)
-    assert snap_math.grid_step(0.001) == pytest.approx(0.1)
+    assert snap_math.grid_step(0.01) == pytest.approx(0.2)
+    assert snap_math.grid_step(0.001) == pytest.approx(0.02)
+    assert snap_math.grid_step(0.1, 10) == pytest.approx(1.0)
     settings = snap_math.Settings()
     assert settings.active() and not settings.active(invert=True)
     settings.toggle("grid")

@@ -86,6 +86,7 @@ class BDM_OT_router(bpy.types.Operator):
         self._token = session.token
         self._swallow_release = False
         self._press = None  # a click, box or lasso in progress
+        self._last_click = (0.0, (0, 0))
         self._hover_time, self._hover_cost = 0.0, 0.0
         self._timer = context.window_manager.event_timer_add(0.25, window=context.window)
         context.window_manager.modal_handler_add(self)
@@ -198,9 +199,16 @@ class BDM_OT_router(bpy.types.Operator):
             self._press = {
                 "window": window, "area": area, "region": region, "points": [coord],
                 "lasso": event.ctrl, "extend": event.shift, "dragged": False,
-                "double": event.value == "DOUBLE_CLICK",
+                "double": event.value == "DOUBLE_CLICK" or self._is_double(context, coord),
             }
         return {"RUNNING_MODAL"}
+
+    def _is_double(self, context, coord):
+        when, where = self._last_click
+        limit = context.preferences.inputs.mouse_double_click_time / 1000.0
+        reach = DRAG_PIXELS * ui_scale(context)
+        return (time.monotonic() - when <= limit
+                and max(abs(coord[0] - where[0]), abs(coord[1] - where[1])) <= reach)
 
     def _drag(self, context, event):
         """Between mouse down and up: click, box (drag) or lasso (Ctrl+drag)."""
@@ -231,6 +239,8 @@ class BDM_OT_router(bpy.types.Operator):
         if event.type != "LEFTMOUSE" or event.value != "RELEASE":
             return {"RUNNING_MODAL"}
         polygon, ui.region_shape, self._press = ui.region_shape, (), None
+        self._last_click = (0.0, (0, 0)) if press["dragged"] or press["double"] else (
+            time.monotonic(), start)
         scale = ui_scale(context)
         window, area = press["window"], press["area"]
         with context.temp_override(window=window, area=area, region=region):

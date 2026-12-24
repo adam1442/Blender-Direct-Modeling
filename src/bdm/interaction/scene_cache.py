@@ -14,6 +14,7 @@ from ..bridge import document
 from ..core.cache import LruCache
 
 _cache = LruCache(64)
+ORTHO_BACKOFF = 1000.0  # far enough to start outside, near enough for float precision
 
 
 class Geometry:
@@ -91,7 +92,7 @@ def ray(region, rv3d, coord):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, coord)
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, coord)
     if not rv3d.is_perspective:  # the origin may lie inside the scene
-        origin = origin - direction * 10000.0
+        origin = origin - direction * ORTHO_BACKOFF
     return origin, direction
 
 
@@ -129,5 +130,6 @@ def visible(objects, region, rv3d, point):
         return True
     distance = (point - origin).length
     # Allow for tessellation: points on a curved face sit slightly off the facets.
-    slack = max(distance * 2e-3, 1e-4)
+    # Scaled by the body, not the ray: orthographic rays start far away.
+    slack = max(max(hit[0].dimensions) * 3e-3, 1e-4)
     return distance <= hit[3] + slack

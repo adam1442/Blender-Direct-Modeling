@@ -38,9 +38,10 @@ def best(candidates, mouse, radius=RADIUS):
 
 
 def grid_step(units_per_pixel, minimum_pixels=12.0):
-    """The 1 / 10 / 100 ... step that is at least ``minimum_pixels`` wide on screen."""
+    """The 1 / 2 / 5 x 10^n step that is at least ``minimum_pixels`` wide on screen."""
     wanted = max(units_per_pixel * minimum_pixels, 1e-9)
-    return 10.0 ** math.ceil(math.log10(wanted) - 1e-9)
+    decade = 10.0 ** math.floor(math.log10(wanted))
+    return next(decade * f for f in (1, 2, 5, 10) if decade * f >= wanted * (1 - 1e-9))
 
 
 def round_to(value, step):

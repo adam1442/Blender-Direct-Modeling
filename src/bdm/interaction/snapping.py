@@ -118,6 +118,18 @@ def _on_face(objects, region, rv3d, mouse):
     return _closest_exact(hit[0], "face", index, hit[2]) if index >= 0 else None
 
 
+def grid_step_at(context, region, rv3d, point, ui_scale=1.0):
+    """Grid spacing in Blender units for the zoom level at ``point``."""
+    screen = view3d_utils.location_3d_to_region_2d(region, rv3d, point)
+    if screen is None:
+        return 1.0
+    a = view3d_utils.region_2d_to_location_3d(region, rv3d, screen, point)
+    b = view3d_utils.region_2d_to_location_3d(region, rv3d, (screen[0] + 100, screen[1]), point)
+    units = context.scene.unit_settings
+    scale = units.scale_length if units.system != "NONE" else 1.0
+    return snap_math.grid_step((b - a).length / 100.0 * scale, 12.0 * ui_scale) / scale
+
+
 def grid_point(context, region, rv3d, mouse, ui_scale=1.0):
     origin, direction = scene_cache.ray(region, rv3d, mouse)
     axis = 2
@@ -129,11 +141,7 @@ def grid_point(context, region, rv3d, mouse, ui_scale=1.0):
     if t < 0:
         return None
     point = origin + direction * t
-    a = view3d_utils.region_2d_to_location_3d(region, rv3d, mouse, point)
-    b = view3d_utils.region_2d_to_location_3d(region, rv3d, (mouse[0] + 100, mouse[1]), point)
-    units = context.scene.unit_settings
-    scale = units.scale_length if units.system != "NONE" else 1.0
-    step = snap_math.grid_step((b - a).length / 100.0 * scale, 12.0 * ui_scale) / scale
+    step = grid_step_at(context, region, rv3d, point, ui_scale)
     result = Vector([snap_math.round_to(c, step) for c in point])
     result[axis] = 0.0
     return result

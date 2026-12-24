@@ -6,7 +6,7 @@ from mathutils import Matrix, Vector
 
 from ..bridge import document
 from ..core.errors import InvalidInputError
-from ..interaction import gizmo_math, snap_math
+from ..interaction import gizmo_math, snap_math, snapping
 from ..interaction.state import ui
 from .common import object_mode
 from .registry import Tool
@@ -63,12 +63,27 @@ class MoveBase(TransformTool):
 
     def value_from_mouse(self, context, mouse):
         found = None if self._shift else self.snap(context)
-        if found:  # the base point goes to the target
+        if found and found[0] == "grid":
+            self._free = self._to_grid(context, self._mouse_delta(context, mouse))
+        elif found:  # the base point goes to the target
             self._free = self._constrain(found[1] - self._pivot - self._done_offset)
         else:
             self._free = self._mouse_delta(context, mouse)
         axis, plane = self._axis()
         return self._free.dot(AXES[axis]) if axis and not plane else self._free.length
+
+    def _to_grid(self, context, delta):
+        """Put the base point on grid steps along the axes that are free to move."""
+        anchor = self._pivot + self._done_offset
+        target = anchor + delta
+        step = snapping.grid_step_at(context, context.region, context.region_data, anchor,
+                                     context.preferences.system.ui_scale)
+        axis, plane = self._axis()
+        for index, name in enumerate("XYZ"):
+            if not axis or (name != axis if plane else name == axis):
+                target[index] = snap_math.round_to(target[index], step)
+        ui.indicator = ("grid", target)
+        return target - anchor
 
     def _delta(self, value):
         if not self._typed:

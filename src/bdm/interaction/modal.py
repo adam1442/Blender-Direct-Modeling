@@ -126,7 +126,9 @@ class ModalTool:
         if kinds and context.region_data is not None:
             found = snapping.find(
                 context, context.region, context.region_data, self._raw, kinds,
-                self.snap_exclude(), ui.through, context.preferences.system.ui_scale,
+                # A base point is usually picked on the moving bodies themselves.
+                () if self._state == PICKING else self.snap_exclude(),
+                ui.through, context.preferences.system.ui_scale,
             )
         ui.indicator = found
         return found
@@ -223,7 +225,9 @@ class ModalTool:
 
     def _handle_at(self, context, mouse):
         region, data = context.region, context.region_data
-        if not ui.gizmo or region is None or data is None:
+        # While the value follows the mouse, a click must always confirm; the
+        # gizmo moves with the cursor and would otherwise swallow it.
+        if not ui.gizmo or region is None or data is None or self.follow_mouse:
             return None
 
         def project(point):
@@ -330,6 +334,7 @@ class ModalTool:
             return {"CANCELLED"}
         if kind == "TIMER":
             self._refresh(context)
+            self._update_gizmo(context)  # keeps its screen size after zooming
             return {"PASS_THROUGH"}
         if kind in NAVIGATION or (kind.startswith("NUMPAD_") and kind not in _CONFIRM
                                   and not event.unicode):
