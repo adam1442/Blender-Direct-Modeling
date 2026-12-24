@@ -16,6 +16,7 @@ import bpy
 from bpy_extras import view3d_utils
 
 from ..bridge import document
+from ..bridge import sketch as sketch_bridge
 from ..core import transform
 from ..core.errors import InvalidInputError, KernelError
 from . import gizmo_math, numeric, snap_math, snapping, tool_state
@@ -158,6 +159,7 @@ class ModalTool:
             self.report({"ERROR"}, str(exc))
             ui.say(str(exc), True)
             return {"CANCELLED"}
+        sketch_bridge.after_edit(context)
         return {"FINISHED"}
 
     def invoke(self, context, event):
@@ -287,6 +289,7 @@ class ModalTool:
         context.window_manager.event_timer_remove(self._timer)
         ui.hud = None
         ui.gizmo, ui.indicator, ui.hot_handle = (), None, ""
+        ui.sketch = None
         if context.area:
             context.area.header_text_set(None)
             context.area.tag_redraw()
@@ -318,6 +321,7 @@ class ModalTool:
             self.value = self._current
         self._finish(context, CONFIRMED)
         ui.say(f"{self.bl_label} done")
+        sketch_bridge.after_edit(context)
         return {"FINISHED"}
 
     def _abort(self, context):

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 # Toolbar order. Groups without any registered tool are not shown.
-GROUPS = ("Sketch", "Solid", "Modify", "Surface", "Transform", "View", "IO")
+GROUPS = ("Sketch", "Curve", "Plane", "Solid", "Modify", "Surface", "Transform", "View", "IO")
 
 
 def _always(context):

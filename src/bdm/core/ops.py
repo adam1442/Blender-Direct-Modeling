@@ -159,6 +159,36 @@ def extrude_faces(shape, face_ids, distance):
     return _tidy(result, "Extrude")
 
 
+def is_planar(shape, face_id):
+    face = Topology(shape).face(face_id)
+    return GeomLib_IsPlanarSurface(static(BRep_Tool, "Surface")(face), 1e-6).IsPlanar()
+
+
+def extrude_profile(shape, face_ids, distance):
+    """New solid(s) swept from sketch region faces along their normals."""
+    _finite(distance, "Distance")
+    ids = _ids(face_ids, "extrude")
+    if abs(distance) < 1e-6:
+        raise InvalidInputError("Extrude distance must not be zero")
+    topology = Topology(shape)
+
+    def build():
+        prisms = []
+        for index in ids:
+            face = topology.face(index)
+            _, n = face_frame(shape, index)
+            vector = gp_Vec(n[0] * distance, n[1] * distance, n[2] * distance)
+            prisms.append(BRepPrimAPI_MakePrism(face, vector).Shape())
+        if len(prisms) == 1:
+            return prisms[0]
+        return _unify(_boolean(BRepAlgoAPI_Fuse(), prisms[:1], prisms[1:], "Extrude"))
+
+    result = _guard("Extrude", build)
+    if _solids(result) == 0:
+        raise OperationFailedError("The profile could not be extruded")
+    return _tidy(result, "Extrude")
+
+
 def offset_faces(shape, face_ids, distance):
     """Move faces along their normals, extending the neighbouring faces.
 

@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """GPU drawing of the interface and the selection highlights."""
 
+import math
+
 import blf
 import bpy
 import gpu
 from bpy_extras import view3d_utils
 from gpu_extras.batch import batch_for_shader
 
-from ..bridge import document
+from ..bridge import document, sketch
+from ..core import planes
 from ..interaction import keymap, picking, snap_math
 from ..interaction.mode import session, shows_interface
 from ..interaction.state import ui
@@ -28,6 +31,7 @@ PRESELECT = (0.45, 0.85, 1.0, 1.0)
 GIZMO = {"X": (0.95, 0.33, 0.36, 1.0), "Y": (0.48, 0.82, 0.33, 1.0),
          "Z": (0.34, 0.60, 0.98, 1.0), "W": (0.86, 0.89, 0.92, 1.0)}
 HOT = (1.0, 0.86, 0.22, 1.0)
+CONSTRUCTION = (0.95, 0.55, 0.85, 1.0)
 
 _shaders = {}
 
@@ -201,6 +205,92 @@ def _indicator(context, region, s):
     _text(snap_math.LABELS[kind], x + r + 4 * s, y - r - 9 * s, 11.0 * s, HOT)
 
 
+def _sketch_labels(context, region, s):
+    """Live dimensions next to the cursor."""
+    if ui.sketch is None or region.data is None:
+        return
+    for point, texts in ui.sketch.labels:
+        xy = view3d_utils.location_3d_to_region_2d(region, region.data, point)
+        if xy is None:
+            continue
+        for row, text in enumerate(texts):
+            x, y = xy[0] + 18 * s, xy[1] + (14 - 17 * row) * s
+            blf.size(0, 11.0 * s)
+            width = blf.dimensions(0, text)[0]
+            _rect(x - 4 * s, y - 4 * s, width + 8 * s, 16 * s, BG, 3 * s)
+            _text(text, x, y, 11.0 * s, HOT if text.startswith("> ") else TEXT)
+
+
+def _segments(polylines, dashed=False, dash=0.0):
+    result = []
+    for points in polylines:
+        for a, b in zip(points, points[1:]):
+            if not dashed or dash <= 0:
+                result += [a, b]
+                continue
+            length = math.dist(a, b)
+            count = min(200, max(1, int(length / dash)))
+            for i in range(0, count, 2):
+                for t in (i / count, min(1.0, (i + 1) / count)):
+                    result.append(tuple(p + (q - p) * t for p, q in zip(a, b)))
+    return result
+
+
+_dashes = {}
+
+
+def _construction_segments(obj, dash):
+    matrix = obj.matrix_world
+    key = (obj.session_uid, obj[document.PROP_BREP][:32], round(dash, 6),
+           tuple(v for row in matrix for v in row))
+    if key not in _dashes:
+        if len(_dashes) > 128:
+            _dashes.clear()
+        vertices = obj.data.vertices
+        lines = [[tuple(matrix @ vertices[i].co) for i in edge.vertices] for edge in obj.data.edges]
+        _dashes[key] = _segments(lines, True, dash)
+    return _dashes[key]
+
+
+def draw_sketch(context):
+    """Plane grid, construction curves and the preview of a running tool."""
+    s = context.preferences.system.ui_scale
+    rv3d = context.region_data
+    if rv3d is None:
+        return
+    size = max(rv3d.view_distance, 1e-3)
+    if sketch.grid_visible(context.scene):
+        plane = sketch.active_plane(context.scene)
+        units = context.scene.unit_settings
+        scale = units.scale_length if units.system != "NONE" else 1.0
+        step = snap_math.grid_step(size * scale / 14.0, 1.0) / scale
+        u0, v0 = planes.to_local(plane, tuple(rv3d.view_location))
+        u0, v0 = round(u0 / step) * step, round(v0 / step) * step
+        lines, half = [], 10
+        for i in range(-half, half + 1):
+            lines += [planes.to_world(plane, u0 + i * step, v0 - half * step),
+                      planes.to_world(plane, u0 + i * step, v0 + half * step),
+                      planes.to_world(plane, u0 - half * step, v0 + i * step),
+                      planes.to_world(plane, u0 + half * step, v0 + i * step)]
+        _lines(lines, (0.45, 0.6, 0.7, 0.16), 1.0 * s)
+    for obj in context.visible_objects:
+        if document.has_shape(obj) and sketch.is_construction(obj):
+            _lines(_construction_segments(obj, size / 80.0), CONSTRUCTION, 2.0 * s)
+    overlay = ui.sketch
+    if overlay is None:
+        return
+    _lines(_segments(overlay.guides), MUTED, 1.0 * s)
+    _lines(_segments(overlay.removed), ERROR, 3.0 * s)
+    _lines(_segments(overlay.lines, overlay.dashed, size / 80.0), ACCENT, 2.5 * s)
+    if overlay.points:
+        program = _shader("UNIFORM_COLOR")
+        gpu.state.point_size_set(7.0 * s)
+        batch = batch_for_shader(program, "POINTS", {"pos": [tuple(p) for p in overlay.points]})
+        program.bind()
+        program.uniform_float("color", HOT)
+        batch.draw(program)
+
+
 def build_layout(context, area, region):
     grouped = registry.grouped()
     hud = ui.hud
@@ -232,6 +322,7 @@ def draw_overlay():
     if len(ui.region_shape) > 2:  # box / lasso: teal = inside only, orange = touching
         _outline(list(ui.region_shape), SELECT if ui.crossing else ACCENT, 1.5 * s)
     _indicator(context, region, s)
+    _sketch_labels(context, region, s)
     result = build_layout(context, area, region)
     session.layout = result
     ui.rail_scroll, ui.flyout_scroll = result.rail_scroll, result.flyout_scroll
@@ -341,6 +432,7 @@ def draw_scene():
         return
     gpu.state.blend_set("ALPHA")
     gpu.state.depth_test_set("NONE")
+    draw_sketch(context)
     if ui.hud is None:  # a running tool previews geometry, so ids are not stable
         _draw_selection(context)
         _draw_preselect(context)

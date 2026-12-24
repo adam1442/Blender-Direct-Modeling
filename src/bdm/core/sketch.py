@@ -269,3 +269,52 @@ def spline_control(plane, points, closed=False, degree=3):
         return chain_wire([BRepBuilderAPI_MakeEdge(curve).Edge()])
 
     return _guard("Spline", build)
+
+
+# --- one entry point for the tools ----------------------------------------------
+def build(shape, plane, points, params=None):
+    """The wire of ``shape`` from its defining ``points`` (plane coordinates)."""
+    params = params or {}
+    p = [tuple(map(float, q)) for q in points]
+    if shape in ("SPLINE", "SPLINE_CONTROL"):
+        maker = spline_through if shape == "SPLINE" else spline_control
+        return maker(plane, p, bool(params.get("closed")))
+    if shape == "POLYLINE":
+        return polyline(plane, p, bool(params.get("closed")))
+    if len(p) < 2:
+        raise InvalidInputError("Not enough points")
+    if shape in ("LINE", "RECT_CORNER", "RECT_CENTER", "CIRCLE_2POINT"):
+        maker = {"LINE": line, "RECT_CORNER": rectangle_corner,
+                 "RECT_CENTER": rectangle_center, "CIRCLE_2POINT": circle_2point}[shape]
+        return maker(plane, p[0], p[1])
+    if shape == "CIRCLE":
+        return circle(plane, p[0], math.dist(p[0], p[1]))
+    if shape == "POLYGON":
+        return polygon(plane, p[0], p[1], int(params.get("sides") or 6),
+                       bool(params.get("circumscribed")))
+    if shape == "ARC_TANGENT":
+        if not params.get("tangent"):
+            raise InvalidInputError("Start a tangent arc on the end of a curve")
+        return arc_tangent(plane, p[0], params["tangent"], p[1])
+    if len(p) < 3:  # three-point shapes: preview the first leg
+        return line(plane, p[0], p[1])
+    if shape == "RECT_3POINT":
+        return rectangle_3point(plane, *p[:3])
+    if shape == "CIRCLE_3POINT":
+        return circle_3point(plane, *p[:3])
+    if shape == "ARC_3POINT":
+        return arc_3point(plane, p[0], p[1], p[2])
+    if shape == "ARC_CENTER":
+        sweep = params.get("sweep")
+        if sweep is None:  # counter-clockwise to the third point
+            a0 = math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])
+            a1 = math.atan2(p[2][1] - p[0][1], p[2][0] - p[0][0])
+            sweep = (a1 - a0) % TAU
+        return arc_center(plane, p[0], p[1], sweep)
+    across = abs((p[2][0] - p[0][0]) * -(p[1][1] - p[0][1])
+                 + (p[2][1] - p[0][1]) * (p[1][0] - p[0][0])) / math.dist(p[0], p[1])
+    if shape == "ELLIPSE":
+        return ellipse(plane, p[0], p[1], across)
+    if shape == "SLOT":
+        return slot(plane, p[0], p[1], across)
+    raise InvalidInputError(f"Unknown shape {shape}")

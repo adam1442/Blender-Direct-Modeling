@@ -87,7 +87,8 @@ def test_curve_transforms():
     check(bpy.ops.bdm.scale(value=2.0, axis="X") == {"FINISHED"}
           and near(bounds(circle)[1], (5, 2, 2)), "axis scale of a curve is baked")
     before = circle["bdm_brep"]
-    check(bpy.ops.bdm.duplicate(offset=(0, 5, 0)) == {"FINISHED"} and len(bpy.data.objects) == 2,
+    check(bpy.ops.bdm.duplicate(offset=(0, 5, 0)) == {"FINISHED"}
+          and sum(o["bdm_kind"] == "wire" for o in bpy.data.objects) == 2,
           "duplicate a curve")
     copy = bpy.context.view_layer.objects.active
     check(copy != circle and copy["bdm_body_id"] != circle["bdm_body_id"]
@@ -217,7 +218,7 @@ def test_persistence():
     path = os.path.join(tempfile.mkdtemp(), "curves.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
-    bodies = [o for o in bpy.data.objects if "bdm_brep" in o]
+    bodies = [o for o in bpy.data.objects if o.get("bdm_kind") == "wire"]
     check(len({o["bdm_body_id"] for o in bodies}) == 2, "curve bodies survive save and load")
 
 

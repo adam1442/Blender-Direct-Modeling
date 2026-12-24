@@ -3,7 +3,7 @@
 
 import bpy
 
-from ..bridge import document
+from ..bridge import document, sketch
 from ..core import ops
 from ..core.errors import KernelError
 from ..interaction import picking
@@ -54,6 +54,7 @@ class BDM_OT_delete(bpy.types.Operator):
             for obj in objects:
                 bpy.data.objects.remove(obj)
         ui.selection.clear()
+        sketch.after_edit(context)
         return {"FINISHED"}
 
 

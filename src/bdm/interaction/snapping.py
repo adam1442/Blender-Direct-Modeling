@@ -10,8 +10,8 @@ import numpy as np
 from bpy_extras import view3d_utils
 from mathutils import Vector
 
-from ..bridge import document
-from ..core import snap_points, transform
+from ..bridge import document, sketch
+from ..core import planes, snap_points, transform
 from ..core.cache import LruCache, content_hash
 from ..core.errors import KernelError
 from . import pick_math, picking, scene_cache, snap_math
@@ -134,6 +134,9 @@ def grid_step_at(context, region, rv3d, point, ui_scale=1.0):
 
 def grid_point(context, region, rv3d, mouse, ui_scale=1.0):
     origin, direction = scene_cache.ray(region, rv3d, mouse)
+    plane = sketch.active_plane(context.scene)
+    if plane.id != "world-xy":
+        return _plane_grid_point(context, region, rv3d, origin, direction, plane, ui_scale)
     axis = 2
     if abs(direction[2]) < 0.15:  # looking along the ground: use the facing plane
         axis = max((0, 1), key=lambda i: abs(direction[i]))
@@ -147,6 +150,18 @@ def grid_point(context, region, rv3d, mouse, ui_scale=1.0):
     result = Vector([snap_math.round_to(c, step) for c in point])
     result[axis] = 0.0
     return result
+
+
+def _plane_grid_point(context, region, rv3d, origin, direction, plane, ui_scale):
+    facing = sum(d * n for d, n in zip(direction, plane.normal))
+    if abs(facing) < 1e-3:
+        return None
+    t = sum((o - c) * n for o, c, n in zip(plane.origin, origin, plane.normal)) / facing
+    point = origin + Vector(direction) * t
+    step = grid_step_at(context, region, rv3d, point, ui_scale)
+    u, v = planes.to_local(plane, tuple(point))
+    return Vector(planes.to_world(plane, snap_math.round_to(u, step),
+                                  snap_math.round_to(v, step)))
 
 
 def find(context, region, rv3d, mouse, kinds, exclude=(), through=False, ui_scale=1.0):

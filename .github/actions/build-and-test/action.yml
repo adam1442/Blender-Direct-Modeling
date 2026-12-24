@@ -88,3 +88,5 @@ runs:
         if ($LASTEXITCODE -ne 0) { throw "Mode test failed" }
         & $env:BLENDER --background --python-exit-code 1 --python tests/blender/phase3.py
         if ($LASTEXITCODE -ne 0) { throw "Phase 3 test failed" }
+        & $env:BLENDER --background --python-exit-code 1 --python tests/blender/sketching.py
+        if ($LASTEXITCODE -ne 0) { throw "Sketching test failed" }
