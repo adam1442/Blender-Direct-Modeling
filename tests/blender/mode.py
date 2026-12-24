@@ -277,6 +277,7 @@ def test_selection_and_primitives():
 
 
 def test_disable_inside_mode():
+    bpy.ops.wm.read_homefile(use_empty=False)
     window, area = view()
     before = view_settings(area)
     bpy.ops.bdm.enter()
@@ -293,11 +294,12 @@ def main():
     test_registry()
     test_no_shadowed_operator_attributes()
     test_mode_restores_settings()
-    test_exit_while_maximized()
     test_selection_and_primitives()
     test_extrude_offset_fillet_delete()
     test_booleans()
     test_transforms()
+    # Last but one: screen switching disturbs the background context.
+    test_exit_while_maximized()
     test_disable_inside_mode()
     print("MODE TEST PASSED")
 
