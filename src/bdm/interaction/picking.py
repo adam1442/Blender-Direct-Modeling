@@ -53,6 +53,8 @@ def _nearest_sub(objects, region, rv3d, coord, kind, radius, through=None):
     candidates = []
     mouse = np.array(coord, dtype=np.float64)
     for obj in objects:
+        if "bdm_regions" in obj:  # their edges lie on the curves, which must win
+            continue
         data = scene_cache.geometry(obj)
         screen, valid = scene_cache.project(region, rv3d, data.co, obj.matrix_world)
         if kind == "vertex":
@@ -204,6 +206,8 @@ def in_region(context, region, rv3d, polygon, crossing, mode=None):
     polygon = tuple(tuple(map(float, p)) for p in polygon)
     result = []
     for obj in objects:
+        if mode in ("EDGE", "VERTEX") and "bdm_regions" in obj:
+            continue
         data = scene_cache.geometry(obj)
         screen, valid = scene_cache.project(region, rv3d, data.co, obj.matrix_world)
         if mode == "BODY":

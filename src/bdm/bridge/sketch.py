@@ -158,7 +158,8 @@ def refresh_regions(context, force=False):
     stored = stored_planes(scene) + [active_plane(scene)]
     existing = region_objects(scene)
     signature = _signature(sources, stored)
-    if not force and signature == _id_value(scene, SCENE_SIGNATURE):
+    moved = any(o.matrix_world != o.matrix_world.Identity(4) for o in existing)
+    if not force and not moved and signature == _id_value(scene, SCENE_SIGNATURE):
         return sum(len(o.data.polygons) > 0 for o in existing)
 
     edges, candidates = [], list(WORLD_PLANES) + stored

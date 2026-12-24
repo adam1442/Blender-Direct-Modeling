@@ -137,6 +137,39 @@ def scenario():
     check(len(curves()) == count + 1 and size(curves()[-1])[:2] == (5.0, 4.0),
           "typed offset goes outward")
 
+    # --- a region face is selectable and extrudes to a solid ------------------------
+    yield from d.key("THREE", unicode="3")
+    yield from d.click(d.screen((-2.8, 1.2, 0)))
+    chosen = refs(d)
+    check(len(chosen) == 1, f"a region face can be clicked {chosen}")
+    yield from d.key("E", unicode="e")
+    yield from d.key(_CODES["2"], unicode="2")
+    yield from d.key("RET")
+    solids = [o for o in bpy.context.scene.objects if o.get("bdm_kind") == "solid"]
+    check(len(solids) == 1 and size(solids[0])[2] == 2.0, "typed extrude of a region")
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.ed.undo()
+    yield 0.6
+    rect = curves()[0]
+    check(not any(o.get("bdm_kind") == "solid" for o in bpy.context.scene.objects),
+          "one undo removes the solid")
+
+    # --- vertex mode: pick one corner, chamfer only it ------------------------------
+    yield from d.key("ONE", unicode="1")
+    yield from d.click(d.screen((-3, -2, 0)))
+    check(len(refs(d)) == 1, f"a curve vertex can be clicked {refs(d)}")
+    yield from d.key("B", alt=True)
+    for character in "0.5":
+        yield from d.key(_CODES[character], unicode=character)
+    yield from d.key("RET")
+    rect = curves()[0]
+    check(len(rect.data.edges) == 5, f"only that corner is cut ({len(rect.data.edges)} edges)")
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.ed.undo()
+    yield 0.6
+    rect = curves()[0]
+    yield from d.key("FOUR", unicode="4")
+
     # --- curve fillet -----------------------------------------------------------------
     yield from d.click(d.screen((-3, 0.5, 0)))
     brep = rect["bdm_brep"]
@@ -175,6 +208,83 @@ def scenario():
     yield from d.key("G", shift=True)
     yield 0.5
     d.shot("06_end")
+
+    # --- every shape through the modal tool ------------------------------------------
+    def clear():
+        for obj in list(bpy.data.objects):
+            bpy.data.objects.remove(obj)
+        for key in list(bpy.context.scene.keys()):
+            if key.startswith("bdm_"):
+                del bpy.context.scene[key]
+        scene_ui.selection.clear()
+
+    def start(shape):
+        with bpy.context.temp_override(window=window, area=area, region=region):
+            bpy.ops.bdm.sketch("INVOKE_DEFAULT", shape=shape)
+        yield 0.3
+
+    places = ((-3, -2, 0), (0, -1, 0), (-1, 1, 0))  # no two on a grid line
+    for shape, spec in load("interaction.sketch_state").SHAPES.items():
+        if shape == "ARC_TANGENT":
+            continue
+        clear()
+        yield from start(shape)
+        for point in places[:spec.points or 3]:
+            yield from d.click(d.screen(point))
+        if not spec.points:
+            yield from d.key("RET")
+        check(scene_ui.hud is None and len(curves()) == 1, f"{shape} drawn with the mouse")
+
+    clear()
+    yield from start("LINE")
+    yield from d.click(d.screen((-3, 0, 0)))
+    yield from d.click(d.screen((-1, 0, 0)))
+    yield from start("ARC_TANGENT")
+    yield from d.click(d.screen((-1, 0, 0)))
+    yield from d.click(d.screen((0, 1, 0)))
+    check(len(curves()) == 2, "tangent arc drawn from the end of a line")
+
+    clear()
+    yield from start("POLYLINE")
+    for point in places:
+        yield from d.click(d.screen(point))
+    yield from d.key("C", unicode="c")
+    check(len(curves()) == 1 and faces() == 1, "C closes a polyline")
+
+    # --- extend, explode, join by keys -------------------------------------------------
+    clear()
+    for a, b in (((-4, 0, 0), (-2, 0, 0)), ((1, -2, 0), (1, 2, 0))):
+        yield from start("LINE")
+        yield from d.click(d.screen(a))
+        yield from d.click(d.screen(b))
+    short = curves()[0]
+    name = short.name
+    yield from d.key("T", shift=True)
+    yield from d.click(d.screen((-2.3, 0, 0)))
+    yield from d.key("RET")
+    check(size(bpy.data.objects[name])[0] == 5.0,
+          f"extend reaches the line {size(bpy.data.objects[name])}")
+
+    clear()
+    yield from start("RECT_CORNER")
+    yield from d.click(d.screen((-3, -2, 0)))
+    yield from d.click(d.screen((0, 1, 0)))
+    yield from d.key("FOUR", unicode="4")
+    yield from d.click(d.screen((-3, -0.5, 0)))
+    yield from d.key("J", alt=True)
+    check(len(curves()) == 4, "Alt+J explodes a rectangle")
+    yield from d.key("A")
+    yield from d.key("J", unicode="j")
+    check(len(curves()) == 1 and faces() == 1, "J joins it again")
+
+    # --- three-point plane with the mouse ---------------------------------------------
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.bdm.plane_3point("INVOKE_DEFAULT")
+    yield 0.3
+    for point in ((2, 2, 0), (4, 2, 0), (2, 4, 0)):
+        yield from d.click(d.screen(point))
+    plane = load("bridge.sketch").active_plane(bpy.context.scene)
+    check(scene_ui.hud is None and plane.name == "3 points", "three clicks set the plane")
     with bpy.context.temp_override(window=window, area=area, region=region):
         bpy.ops.bdm.exit()
     yield 0.3

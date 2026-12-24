@@ -191,6 +191,26 @@ def test_curve_editing():
     check(abs(size(spline)[1] - 3.0) < 0.05, "the spline passes through the new point")
 
 
+def test_derived_regions_cannot_drift():
+    reset()
+    rect = draw("RECT_CORNER", "0,0;2,2")
+    region = next(o for o in bpy.context.scene.objects if "bdm_regions" in o)
+    select(region)
+    bpy.ops.bdm.move(offset=(5, 0, 0))
+    check(region_areas() == [4.0] and size(region)[:2] == (2.0, 2.0)
+          and abs(region.matrix_world.translation.x) < 1e-6, "a moved region snaps back")
+    select(rect)
+    bpy.ops.bdm.move(offset=(5, 0, 0))
+    xs = [(region.matrix_world @ v.co).x for v in region.data.vertices]
+    check(min(xs) > 4.9, "regions follow a moved curve")
+    select(rect)
+    bpy.ops.bdm.duplicate(offset=(1, 1, 0))
+    check(len(region_areas()) == 3, "a duplicate that overlaps makes three faces")
+    bpy.ops.bdm.duplicate(offset=(9, 0, 0))
+    check(sum("bdm_regions" in o for o in bpy.context.scene.objects) == 1,
+          "there is one region object per plane")
+
+
 def test_planes_and_persistence():
     reset()
     bridge = load("bridge.sketch")
@@ -246,6 +266,7 @@ def main():
     test_regions_follow_the_curves()
     test_extrude_a_region()
     test_curve_editing()
+    test_derived_regions_cannot_drift()
     test_planes_and_persistence()
     print("SKETCH TEST PASSED")
 
