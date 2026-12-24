@@ -297,9 +297,10 @@ class ModalTool:
         return {"RUNNING_MODAL"}
 
     def _widget(self, event):
-        from .mode import session
+        from .mode import session, shows_interface
 
-        if session.layout is None or bpy.context.area.as_pointer() != session.area:
+        context = bpy.context
+        if session.layout is None or not shows_interface(context.window, context.area, context.region):
             return None
         return session.layout.hit(event.mouse_region_x, event.mouse_region_y)
 

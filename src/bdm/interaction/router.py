@@ -11,7 +11,7 @@ import bpy
 from ..tools import registry
 from ..ui import layout
 from . import keymap, picking
-from .mode import host, session, window_region
+from .mode import session, shows_interface, window_region
 from .state import ui
 
 _EDGE_MARGIN = 6  # leave area borders and corners to Blender
@@ -38,7 +38,7 @@ def locate(window, x, y):
 def launch(context, tool, window=None, area=None):
     """Start a registry tool in the given view. Returns True if it started."""
     if not tool.availability(context):
-        ui.say(f"{tool.label} is not available right now", True)
+        ui.say(tool.requires or f"{tool.label} is not available right now", True)
         return False
     ui.say("")
     ui.flyout = ""
@@ -63,6 +63,9 @@ def click_widget(context, widget, window, area):
         tool = registry.get(widget.tool)
         if tool is not None:
             launch(context, tool, window, area)
+    elif widget.kind == "more":
+        step = 50.0 * ui_scale(context)
+        ui.rail_scroll = max(0.0, ui.rail_scroll + (-step if widget.id == "more:up" else step))
     elif widget.id == "exit":
         with context.temp_override(window=window, area=area, region=window_region(area)):
             bpy.ops.bdm.exit()
@@ -112,14 +115,14 @@ class BDM_OT_router(bpy.types.Operator):
         if area is None or area.type != "VIEW_3D" or region is None or region.type != "WINDOW":
             if event.type == "MOUSEMOVE" and ui.hover:
                 ui.hover = ""
-                host_area = host()[1]
-                if host_area:
-                    host_area.tag_redraw()
+                for other in window.screen.areas:
+                    if other.type == "VIEW_3D":
+                        other.tag_redraw()
             return {"PASS_THROUGH"}
 
         coord = (event.mouse_x - region.x, event.mouse_y - region.y)
         widget = None
-        if area.as_pointer() == session.area and session.layout is not None:
+        if session.layout is not None and shows_interface(window, area, region):
             widget = session.layout.hit(*coord)
 
         if event.type == "MOUSEMOVE":
@@ -177,9 +180,7 @@ class BDM_OT_router(bpy.types.Operator):
             ui.flyout = ""
         else:
             ui.say("")
-            data = space.region_3d
-            if space.region_quadviews:
-                return {"PASS_THROUGH"}
+            data = region.data
             with context.temp_override(window=window, area=area, region=region):
                 picking.pick(bpy.context, region, data, coord, event.shift, scale)
         for other in window.screen.areas:

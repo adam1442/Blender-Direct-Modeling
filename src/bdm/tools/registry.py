@@ -25,6 +25,7 @@ class Tool:
     props: dict = field(default_factory=dict)  # operator properties
     alt_hotkey: Optional[dict] = None
     add_menu: bool = False
+    requires: str = ""             # shown when the tool is not available
 
 
 _tools = {}

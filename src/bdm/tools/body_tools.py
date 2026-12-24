@@ -76,7 +76,7 @@ CLASSES = (BDM_OT_rebuild, BDM_OT_apply_scale)
 
 TOOLS = (
     Tool("FND-005", "Rebuild Mesh", "rebuild", "Modify", BDM_OT_rebuild.bl_idname,
-         availability=_available, description="Re-create the display mesh"),
+         availability=_available, requires="Select a body first", description="Re-create the display mesh"),
     Tool("FND-006", "Apply Scale", "apply_scale", "Modify", BDM_OT_apply_scale.bl_idname,
-         availability=_available, description="Bake object scale into the geometry"),
+         availability=_available, requires="Select a body first", description="Bake object scale into the geometry"),
 )

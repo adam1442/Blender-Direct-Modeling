@@ -8,7 +8,7 @@ from gpu_extras.batch import batch_for_shader
 
 from ..bridge import document
 from ..interaction import keymap, picking
-from ..interaction.mode import session
+from ..interaction.mode import session, shows_interface
 from ..interaction.state import ui
 from ..tools import registry
 from . import layout
@@ -186,9 +186,7 @@ def build_layout(context, area, region):
 def draw_overlay():
     context = bpy.context
     area, region = context.area, context.region
-    if not session.active or area is None or area.as_pointer() != session.area:
-        return
-    if region.data is not None and area.spaces.active.region_quadviews:
+    if area is None or not shows_interface(context.window, area, region):
         return
     result = build_layout(context, area, region)
     session.layout = result

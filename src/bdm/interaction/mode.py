@@ -24,7 +24,8 @@ class _Session:
     active = False
     token = 0           # a router started for an older token stops itself
     window = 0          # as_pointer() of the host window
-    area = 0            # as_pointer() of the host 3D View
+    area = 0            # as_pointer() of the host area
+    space = 0           # as_pointer() of its SpaceView3D, which survives maximizing
     snapshot = None
     handles = ()
     layout = None       # last drawn ui.layout.Layout
@@ -41,21 +42,22 @@ def _views():
                 yield window, index, area
 
 
-def host():
-    """(window, area) of the host view, adopting another if it was closed."""
-    views = list(_views())
-    for window, _, area in views:
-        if area.as_pointer() == session.area:
-            return window, area
-    if views:
-        window, _, area = views[0]
-        session.window, session.area = window.as_pointer(), area.as_pointer()
-        return window, area
-    return None, None
-
-
 def window_region(area):
     return next((r for r in area.regions if r.type == "WINDOW"), None)
+
+
+def shows_interface(window, area, region):
+    """Is this the one region that carries the toolbar?
+
+    Normally the host view. If the host is not on screen (maximized area or
+    another workspace) the interface follows to the first 3D View of the screen.
+    Only one region (of a quad view) carries it.
+    """
+    if not session.active or window.as_pointer() != session.window:
+        return False
+    views = [a for a in window.screen.areas if a.type == "VIEW_3D"]
+    target = next((a for a in views if a.as_pointer() == session.area), views[0] if views else None)
+    return target is not None and area == target and region == window_region(area)
 
 
 def _tool_id(window):
@@ -103,20 +105,35 @@ def _snapshot_area(snapshot):
     return area if area.type == "VIEW_3D" else None
 
 
-def _host_area(snapshot):
-    for _, _, area in _views():
-        if area.as_pointer() == session.area:
-            return area
-    return _snapshot_area(snapshot)
+def _host_space(snapshot):
+    """The SpaceView3D whose settings were changed, wherever its area is now.
+
+    Maximizing moves the space into a temporary area, so areas cannot be trusted.
+    """
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.as_pointer() == session.space:
+                    return space
+    area = _snapshot_area(snapshot)
+    return area.spaces.active if area else None
 
 
-def _apply(area):
-    for owner, name, value in _settings(area.spaces.active):
+def _area_of(window, space):
+    return next(
+        (a for a in window.screen.areas
+         if a.type == "VIEW_3D" and a.spaces.active.as_pointer() == space.as_pointer()),
+        None,
+    )
+
+
+def _apply(space):
+    for owner, name, value in _settings(space):
         setattr(owner, name, value)
 
 
-def _restore_settings(area, snapshot):
-    for (owner, name, _), value in zip(_settings(area.spaces.active), snapshot["settings"]):
+def _restore_settings(space, snapshot):
+    for (owner, name, _), value in zip(_settings(space), snapshot["settings"]):
         setattr(owner, name, value)
 
 
@@ -159,13 +176,14 @@ def enter(window, area):
         with bpy.context.temp_override(window=window, area=area, region=window_region(area)):
             bpy.ops.object.mode_set(mode="OBJECT")
     session.window, session.area = window.as_pointer(), area.as_pointer()
+    session.space = area.spaces.active.as_pointer()
     session.snapshot = snapshot
     session.active = True
     session.token += 1
     session.last_autosave = time.monotonic()
     ui.reset()
     _set_tool(window, area, SELECT_TOOL)
-    _apply(area)
+    _apply(area.spaces.active)
     _store(snapshot)
     _add_draw_handlers()
     if not bpy.app.timers.is_registered(_autosave_tick):
@@ -182,22 +200,32 @@ def exit(restore_tool=True):  # noqa: A001 - mirrors enter()
     _remove_draw_handlers()
     if bpy.app.timers.is_registered(_autosave_tick):
         bpy.app.timers.unregister(_autosave_tick)
-    area = _host_area(snapshot)
+    space = _host_space(snapshot)
+    if space is not None:
+        _restore_settings(space, snapshot)
     window = next((w for w in bpy.context.window_manager.windows
-                   if area is not None and area in list(w.screen.areas)), None)
-    if area is not None:
-        _restore_settings(area, snapshot)
-    if window is not None:
+                   if w.as_pointer() == session.window), None)
+    if window is not None and restore_tool:
         workspace = bpy.data.workspaces.get(snapshot["workspace"])
+        # A maximized screen belongs to the same workspace: nothing to switch.
         if workspace is not None and window.workspace != workspace:
-            window.workspace = workspace
-        if restore_tool:
-            _set_tool(window, area, snapshot["tool"])
-            _restore_object_mode(window, area, snapshot)
+            window.workspace = workspace  # applied by Blender after this event
+            bpy.app.timers.register(
+                lambda: _restore_tool_and_mode(window, space, snapshot), first_interval=0.1)
+        else:
+            _restore_tool_and_mode(window, space, snapshot)
     _store(None)
     session.snapshot = session.layout = None
     ui.reset()
     redraw()
+
+
+def _restore_tool_and_mode(window, space, snapshot):
+    area = _area_of(window, space) if space is not None else None
+    if area is None:
+        return
+    _set_tool(window, area, snapshot["tool"])
+    _restore_object_mode(window, area, snapshot)
 
 
 def _restore_object_mode(window, area, snapshot):
@@ -223,7 +251,7 @@ def _autosave_tick():
         and time.monotonic() - session.last_autosave >= paths.auto_save_time * 60
         and "save_auto_save" in dir(bpy.ops.wm)
     ):
-        window, _ = host()
+        window = next((w for w in bpy.context.window_manager.windows), None)
         if window is not None:
             try:
                 with bpy.context.temp_override(window=window):
@@ -238,18 +266,18 @@ def _autosave_tick():
 @persistent
 def _on_save_pre(*_args):
     if session.active:
-        area = _host_area(session.snapshot)
-        if area is not None:
-            _restore_settings(area, session.snapshot)
+        space = _host_space(session.snapshot)
+        if space is not None:
+            _restore_settings(space, session.snapshot)
     _store(None)
 
 
 @persistent
 def _on_save_post(*_args):
     if session.active:
-        area = _host_area(session.snapshot)
-        if area is not None:
-            _apply(area)
+        space = _host_space(session.snapshot)
+        if space is not None:
+            _apply(space)
         _store(session.snapshot)
 
 
@@ -270,7 +298,7 @@ def _on_load(*_args):
             snapshot = json.loads(text)
             area = _snapshot_area(snapshot)
             if area is not None:
-                _restore_settings(area, snapshot)
+                _restore_settings(area.spaces.active, snapshot)
         except (ValueError, KeyError, TypeError) as exc:
             print(f"BDM: could not restore the viewport: {exc}")
     _store(None)

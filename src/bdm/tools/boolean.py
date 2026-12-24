@@ -110,4 +110,6 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
 
 CLASSES = (BDM_OT_boolean,)
 TOOL = Tool("BOL-001", "Boolean", "boolean", "Solid", "bdm.boolean", hotkey={"type": "Q"},
-            availability=_available, description="Union, difference or intersect two bodies")
+            availability=_available,
+            requires="Select two bodies first: press 4, click one, Shift+click the other",
+            description="Union, difference or intersect two bodies")

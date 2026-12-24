@@ -161,6 +161,25 @@ def test_mode_restores_settings():
         check(mode.PROP_SNAPSHOT not in bpy.context.scene, "stale backup removed")
 
 
+def test_exit_while_maximized():
+    """Maximizing swaps the view into another area; restore must follow it."""
+    window, area = view()
+    before = view_settings(area)
+    screen = window.screen.name
+    bpy.ops.bdm.enter()
+    with bpy.context.temp_override(window=window, area=area):
+        bpy.ops.screen.screen_full_area()
+    check(window.screen.name != screen, "view maximized")
+    bpy.ops.bdm.exit()
+    window, area = view()
+    check(view_settings(area) == before, "exit while maximized restores the view")
+    with bpy.context.temp_override(window=window, area=area):
+        bpy.ops.screen.screen_full_area()
+    window, area = view()
+    check(window.screen.name == screen and view_settings(area) == before,
+          "still restored after leaving the maximized view")
+
+
 def test_extrude_offset_fillet_delete():
     reset()
     obj = box(width=2, depth=2, height=2)
@@ -274,6 +293,7 @@ def main():
     test_registry()
     test_no_shadowed_operator_attributes()
     test_mode_restores_settings()
+    test_exit_while_maximized()
     test_selection_and_primitives()
     test_extrude_offset_fillet_delete()
     test_booleans()
