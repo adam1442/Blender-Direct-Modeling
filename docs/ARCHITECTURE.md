@@ -36,3 +36,11 @@ B-rep coordinates are object-local Blender units; `world = matrix_world @ local`
 2. `tools/<name>.py` exposing `CLASSES` and `TOOL` (or `TOOLS`).
 3. Add the module to `tools/_modules()`. Toolbar and keymap follow automatically.
 4. Extend `tests/blender/` and `docs/FEATURES.md`.
+
+## Phase 1 data flow
+`core` shape → `serialize` (truth, `obj["bdm_brep"]`) → `tessellate` (cached by hash +
+quality) → mesh. `bridge/sync.py` keeps ids unique and meshes consistent after load, undo,
+redo, duplicate, append and Blender's Apply Transforms.
+
+Object properties: `bdm_brep`, `bdm_body_id`, `bdm_kind`, `bdm_quality`, `bdm_schema`.
+Mesh properties: `bdm_hash`, `bdm_coords`, `bdm_edited`.

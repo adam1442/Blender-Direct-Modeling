@@ -61,3 +61,14 @@ def test_set_version_only_touches_version():
     assert set_version.replace_version(text, "0.2.0") == (
         'schema_version = "1.0.0"\nversion = "0.2.0"\n'
     )
+
+
+def test_every_listed_license_text_is_present():
+    import re
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[2] / "src" / "bdm" / "licenses"
+    listed = re.findall(r"[\w.-]+\.txt", (folder / "README.txt").read_text(encoding="utf-8"))
+    assert len(listed) > 15
+    for name in listed:
+        assert (folder / name).stat().st_size > 200, name

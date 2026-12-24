@@ -1,17 +1,16 @@
-# Manual checks (Phase 1)
+# Manual checks (Phase 1, Windows)
 
-Needs the zip from a green CI run (artifact) or a release.
+Get the zip: GitHub → Actions → latest green **CI** run → artifact `extension`
+(unzip once; the inner file is the extension zip).
 
-1. Preferences → Get Extensions → ⌄ → Install from Disk. *Expect:* enabled, no console errors.
-2. 3D View → `N` → **BDM**. *Expect:* five primitives, Body group (greyed out), Mesh Quality.
-3. Add each primitive. *Expect:* smooth curved faces, crisp edges, no dark patches at
-   the sphere poles or cone tip.
-4. Add a Torus; change Tube Radius in the redo panel to 2. *Expect:* a clear error, no object.
-5. `Ctrl+Z` once after adding a body. *Expect:* it disappears. `Ctrl+Shift+Z`: it returns.
-6. `Shift+D` a box, then `Alt+D` another. Select each. *Expect:* three different
-   ids at the bottom of the panel.
-7. Scale a cylinder to (1, 2, 1), press **Apply Scale**. *Expect:* same look, scale 1,1,1.
-   `Ctrl+Z` restores the scale in one step.
-8. Set Mesh Quality = Draft, press **Rebuild Mesh** on a sphere. *Expect:* visibly coarser.
-9. Units = Millimeters, Unit Scale 0.001; add a box with Width `10mm`. *Expect:* X = 10 mm.
-10. Save, restart Blender, reopen. *Expect:* bodies look the same; Rebuild Mesh works.
+1. Preferences → Get Extensions → ⌄ → Install from Disk → the zip. *Expect:* enabled, no errors.
+2. 3D View, `N`, **BDM** tab. *Expect:* Box, Cylinder, Sphere, Cone, Torus, Rebuild Mesh, Apply Scale, Mesh Quality.
+3. Click each primitive (move the 3D cursor between clicks). *Expect:* smooth curved faces, sharp edges, no dark patches.
+4. Click **Box**, press `F9`, set Width = 5. *Expect:* the box updates.
+5. `Ctrl+Z`, then `Ctrl+Shift+Z`. *Expect:* the box disappears and returns in one step each.
+6. `S`, `Z`, `3`, `Enter`, then `Ctrl+A` → Scale. *Expect:* shape unchanged on screen; click **Rebuild Mesh**: it stays stretched.
+7. `Shift+D`, move, confirm. Select each copy. *Expect:* different "Solid xxxxxxxx" codes in the panel.
+8. Tab into Edit Mode, move one vertex, Tab out. *Expect:* warning "Mesh edited"; **Rebuild Mesh** restores the box.
+9. Set Mesh Quality = Fine, select a sphere, **Rebuild Mesh**. *Expect:* visibly smoother outline.
+10. Save, close Blender, reopen. Select bodies and **Rebuild Mesh**. *Expect:* nothing moves or changes.
+11. Scene → Units → Millimeters, add a Box. *Expect:* dimensions shown in mm.

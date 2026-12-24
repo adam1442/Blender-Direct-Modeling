@@ -1,39 +1,44 @@
-# Handoff after Phase 1
+# Handoff after Phase 1 (geometry core, mesh bridge, persistence)
 
-## State
-**The Phase 1 code has not been executed.** The agent had no shell: it read the
-public repo over the web, wrote files, and could not commit, push or run CI.
+## Done and proven by Windows CI (Blender 5.3.1, Python 3.13)
+- `core/`: document model, typed errors, binary B-rep (`bdm2`, checksum, reads `bdm1`),
+  ids, history naming, five primitives, transform rule, affine fit, tessellation.
+- `bridge/`: exact corner normals, id attributes, LRU mesh cache, load/undo/redo/depsgraph
+  handlers, duplicate and append independence, Blender Apply Transforms followed.
+- Temporary N-panel (tab **BDM**): 5 primitives, Rebuild Mesh, Apply Scale, Mesh Quality.
 
-Previous phase: CI run 51640778589 on commit 1e26e36 ("init") reports success
-with Blender 5.3.1 / Python 3.13. Job logs were not readable, so only the step
-conclusions and one notice annotation were seen.
+## History note
+The first Phase 1 attempt (`eafae26`) was reverted after 2 failing unit tests. It was
+restored and fixed. Cause: `BRepGProp.VolumeProperties` without `Eps` is about 1 % off on
+the rational B-splines made by non-uniform scaling. The geometry itself was right.
 
-## Apply and push
-Copy these over a clone of `main` (same paths), then commit and push:
-`src/`, `tests/`, `docs/`, `.github/actions/`, `CHANGELOG.md`.
-Do not add `index.html` (preview page only).
+## Not tested
+- UI on Windows with a real GPU (see MANUAL_TEST.md).
+- Release workflow. No release exists yet.
+- Performance with many or very complex bodies.
+- Library-linked (not appended) bodies: the handlers skip them on purpose.
+
+## Known limits
+- Primitives have no modal preview, Enter/RMB/Esc handling or custom icons.
+- Rebuilding a mesh drops per-face material indices and custom attributes (fix before VIS-002).
+- **Phase 2 must handle this:** Apply Transforms cannot be followed for flat meshes
+  (sheets, sketches, wires) because the affine fit is not unique; they are only flagged.
+- A free edit in Edit Mode leaves the B-rep unchanged and shows a panel warning.
+  An exactly affine edit of all vertices counts as a transform and is applied to the B-rep.
+- Alt+D (linked duplicate) becomes an independent body with its own mesh.
+- `ConstructionPlane` objects are not yet stored in the .blend.
 
 ## Next steps, in order
-1. Push and watch CI. Fix until green. Most likely failure points:
-   - `maker.Modified()/Generated()` iteration under OCP 8 (`core/naming.py`);
-   - `BRepGProp_Face.Normal`, `GCPnts_TangentialDeflection`, `BinTools` bindings;
-   - `test_fillet_history_keeps_faces`: OCCT may report less history than assumed;
-   - undo/redo in background mode (a warning annotation means it was skipped;
-     a crash would be a Blender limitation, then move it to the manual test);
-   - `normals_split_custom_set` on wire-only or pole geometry.
-2. Do `docs/MANUAL_TEST.md`; update FEATURES.md from CI and manual results.
-3. Replace `LICENSE` with the full GPL-3.0 text
-   (`curl -fsSL https://www.gnu.org/licenses/gpl-3.0.txt -o LICENSE`) if still short,
-   and check third-party license texts in the built zip (THIRD_PARTY.md).
-4. SEL-001 (selection from the id attributes; use `naming.History.remap`),
-   XFM-001..003, UI-001, custom icons, modal preview for primitives.
+1. Selection modes (SEL-001) from `bdm_face_id` / `bdm_edge_id` / `bdm_vertex_id`;
+   carry selections with `core/naming.py`.
+2. A modal tool base in `interaction/` (preview with quality `DRAFT`, numeric input,
+   Enter/RMB confirm, Esc cancel, one undo step), then move the primitives onto it.
+3. Custom toolbar, icons, command search, all generated from `tools/registry.py`.
+4. Run Actions → Release once as a draft and inspect the zip.
 
-## Known gaps
-- Primitives use Blender's redo panel: no modal preview, Enter/Esc or custom icons.
-- No tool uses `local_length` yet; the first length-based tool must.
-- `fillet_edges` has no UI.
-- Construction planes exist only in `core/`; they are not stored in .blend files.
-- Mixed solid+wire compounds report as solid.
-- Draft quality is not yet used for drag previews (no modal tools).
-- Edit Mode changes are not written back to the B-rep and are lost on rebuild.
-- Apply Scale on a parent also changes how its children are placed.
+## Local testing (much faster than waiting for CI)
+`PYTHONPATH=<dir with cadquery-ocp-novtk>` then `python -m pytest tests/unit`.
+For Blender: download the Linux 5.3 tarball, `apt-get install libgl1 libegl1 libxrender1
+libxi6 libxkbcommon0 libsm6 libxfixes3 libxxf86vm1`, then
+`scripts/test_local_linux.sh /path/to/blender`. A windowed session also works under Xvfb
+with `--gpu-backend opengl`, `LIBGL_ALWAYS_SOFTWARE=1` and `xdotool`.

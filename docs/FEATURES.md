@@ -1,10 +1,16 @@
 # Feature checklist
 
 Status: **done** (CI-proven and complete) / **partial** / **todo**.
-"Verified" says how. The Phase 0 commit has a successful CI run; Phase 1 code has
-**not been run**. IDs are permanent. Never renumber them.
+IDs are permanent. Never renumber them.
 
-## Phases (original roadmap; see DECISIONS 18)
+"Verified" keys:
+- **CI-U** unit tests, **CI-B** headless Blender tests: GitHub Actions, windows-latest, Blender 5.3.1.
+- **GUI-L** clicked through by an agent in windowed Blender 5.3.1 on **Linux** with software GL.
+  Nobody has yet used the UI on Windows with a real GPU.
+
+## Phases
+The task brief's Phase 1 (geometry core, mesh bridge, persistence) is complete. The phase
+numbers in the tables below are the older roadmap and only give a suggested order:
 0 foundation · 1 selection, transform, UI framework · 2 planes and sketching ·
 3 solids · 4 booleans · 5 solid editing · 6 sweeps and surfaces ·
 7 patterns, organisation, measurement · 8 view, materials, interchange
@@ -12,14 +18,17 @@ Status: **done** (CI-proven and complete) / **partial** / **todo**.
 ## Foundation
 | ID | Item | Status | Verified |
 |---|---|---|---|
-| FND-001 | Extension skeleton and tool registry | partial | Phase 0 CI |
-| FND-002 | B-rep persistence, mesh id mapping, handlers, duplicates | partial | save/load: Phase 0 CI; rest untested |
-| FND-003 | CI on windows-latest with Blender 5.3 | partial | Phase 0 CI |
-| FND-004 | Release workflow | partial | untested |
-| FND-005 | Rebuild Mesh and quality setting | partial | untested |
-| FND-006 | Apply Scale | partial | untested |
-| FND-007 | Document model, typed errors, binary serialization | partial | untested |
-| FND-008 | History-based naming | partial (fillet only) | untested |
+| FND-001 | Extension skeleton, tool registry, generated panel | done | CI-B, GUI-L |
+| FND-002 | B-rep persistence, mesh id mapping, save/load, undo/redo | done | CI-U, CI-B |
+| FND-003 | CI on windows-latest with Blender 5.3 | done | CI |
+| FND-004 | Release workflow | partial | **untested** (never run) |
+| FND-005 | Rebuild Mesh, quality setting (Draft/Normal/Fine) | done | CI-U, CI-B |
+| FND-006 | Apply Scale (bake scale into the B-rep) | done | CI-U, CI-B |
+| FND-007 | Blender's Object > Apply is followed by the B-rep | done for solids | CI-U, CI-B, GUI-L |
+| FND-008 | Core document model: bodies, construction planes, results, typed errors | partial: planes have no UI and are not saved | CI-U |
+| FND-009 | History-based sub-shape naming | partial: no tool uses it yet | CI-U |
+| FND-010 | Duplicate / append gives an independent body | done | CI-B, GUI-L (Shift+D) |
+| FND-011 | Third-party license texts in the package | partial: current upstream texts, not matched to bundled builds | CI-U (files exist) |
 
 ## Tools
 | ID | Tool | Phase | Status | Verified |
@@ -51,11 +60,11 @@ Status: **done** (CI-proven and complete) / **partial** / **todo**.
 | CRV-005 | Curve chamfer | 2 | todo | - |
 | CRV-006 | Join | 2 | todo | - |
 | CRV-007 | Explode | 2 | todo | - |
-| PRM-001 | Box | 3 | partial: redo-panel input, no modal preview or custom icon | Phase 0 CI (operator runs) |
-| PRM-002 | Cylinder | 3 | partial: as PRM-001 | untested |
-| PRM-003 | Sphere | 3 | partial: as PRM-001 | untested |
-| PRM-004 | Cone | 3 | partial: as PRM-001 | untested |
-| PRM-005 | Torus | 3 | partial: as PRM-001 | untested |
+| PRM-001 | Box | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B, GUI-L |
+| PRM-002 | Cylinder | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
+| PRM-003 | Sphere | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
+| PRM-004 | Cone | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
+| PRM-005 | Torus | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
 | SLD-001 | Extrude | 3 | todo | - |
 | SLD-002 | Push/pull | 3 | todo | - |
 | SLD-003 | Revolve | 3 | todo | - |
@@ -65,7 +74,7 @@ Status: **done** (CI-proven and complete) / **partial** / **todo**.
 | BOL-004 | Slice | 4 | todo | - |
 | BOL-005 | Cut | 4 | todo | - |
 | BOL-006 | Imprint | 4 | todo | - |
-| MOD-001 | Fillet, constant | 5 | partial: kernel function only, no UI | Phase 0 CI (kernel) |
+| MOD-001 | Fillet, constant | 5 | partial: kernel function with history, no UI | CI-U, CI-B |
 | MOD-002 | Fillet, variable | 5 | todo | - |
 | MOD-003 | Chamfer | 5 | todo | - |
 | MOD-004 | Offset face | 5 | todo | - |

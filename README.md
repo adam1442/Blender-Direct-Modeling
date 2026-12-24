@@ -4,7 +4,8 @@ A direct-modeling extension for **Blender 5.3, Windows x64**, built on the
 OpenCASCADE kernel: the exact B-rep is the model and the Blender mesh is only
 its display.
 
-**Status: Phase 0 (foundation).** The only tool so far is *Box*.
+**Status: Phase 1 (geometry core, mesh bridge, persistence).** Temporary panel with Box,
+Cylinder, Sphere, Cone and Torus. No direct-modeling tools yet.
 See [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Install

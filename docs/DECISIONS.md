@@ -20,3 +20,15 @@
 | 16 | Duplicates: oldest `session_uid` keeps the id; copies get `uuid5(old, name)` | Deterministic, so undo/redo reproduces it. Linked duplicates get their own mesh. |
 | 17 | Uniform scale stays on the object; non-uniform scale is baked explicitly | Baking turns analytic surfaces into B-splines, so it must be the user's choice. |
 | 18 | Phase 1 follows the task brief (kernel, bridge, persistence), not the older roadmap in FEATURES.md | The brief is newer. Selection, transform tools and the UI framework remain todo. Tool ids are unchanged. |
+| 19 | Volume uses adaptive integration (`Eps` = 1e-7) | The fixed-order default was about 1 % wrong on rational B-splines. |
+| 20 | Object > Apply is absorbed: fit an affine map from the reference tessellation to the moved mesh, apply it to the B-rep | Without it the next rebuild would silently undo the user's Apply. Only exact fits are accepted. |
+| 21 | Meshes are always tessellated from the stored text | Equal text gives equal vertex order, which the affine fit relies on. |
+| 22 | The depsgraph handler looks only at updated objects | Cheaper than scanning on each update, and catches add plus delete in one step (object count unchanged). |
+| 23 | Upstream license texts are kept in `src/bdm/licenses/` | The bundled wheels ship none. |
+| 24 | `scripts/test_local_linux.sh` builds a throw-away linux-x64 package | Fast feedback for agents. The product stays Windows only and CI is the proof. |
+
+## Transform rule
+B-rep coordinates are object-local Blender units; `world = matrix_world @ local`.
+Location, rotation and uniform scale stay on the object. Kernel operations convert world
+lengths with `transform.local_length`, which refuses non-uniform scale until the user runs
+Apply Scale (or Blender's Apply Scale).

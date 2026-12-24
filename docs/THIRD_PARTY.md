@@ -8,10 +8,9 @@ Bundled unmodified from PyPI into the release zip (not committed here):
 | cadquery-ocp-proxy | 8.0.1.1.0 | Apache-2.0 |
 | Open CASCADE Technology (inside the OCP wheel) | 8.0 series | LGPL-2.1 with OCCT exception |
 
-License texts:
-- https://www.apache.org/licenses/LICENSE-2.0.txt
-- https://dev.opencascade.org/resources/licensing
+The wheels also bundle native libraries (FreeType, FreeImage, LibRaw, OpenEXR, image
+codecs, zlib, zstd, MSVC runtime) and ship **no license files**. The full component list
+and texts are in `src/bdm/licenses/` and go into the release zip.
 
-**Open item:** it has not been checked whether the wheels carry all of these
-texts (including those for DLLs bundled next to OCCT). Inspect the built zip and
-add any missing texts under `src/bdm/licenses/` before the first public release.
+**Before a public release:** have the MSVC runtime terms and the exact bundled library
+versions reviewed. The texts were taken from current upstream sources.

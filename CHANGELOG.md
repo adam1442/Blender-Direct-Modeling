@@ -1,14 +1,20 @@
 # Changelog
 
 ## [Unreleased] - 0.0.1
-### Added (Phase 1, not yet verified by CI)
+### Added (Phase 1, verified by Windows CI)
 - Immutable document model, construction planes and typed errors.
 - Binary B-rep storage with schema version and checksum (old data still loads).
 - History-based reference remapping; transform rule and Apply Scale.
 - Exact corner normals, edge polylines, wire support, quality settings, mesh cache.
 - Cylinder, sphere, cone, torus; Rebuild Mesh.
 - Load, undo, redo and duplicate handlers.
-- Unit tests and a headless persistence test.
+- Unit tests, headless persistence and native-tool tests, local Linux test script.
+- Blender's Apply Transforms is followed by the B-rep.
+- Third-party license texts in the package.
+
+### Fixed
+- Wrong volume on non-uniformly scaled curved bodies.
+- Possible id collision between duplicated bodies.
 
 ### Added (Phase 0)
 - Extension skeleton for Blender 5.3 Windows x64 with bundled OCP 8.0.1.1.0.
