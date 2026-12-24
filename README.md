@@ -9,7 +9,8 @@ Cylinder, Sphere, Cone and Torus. No direct-modeling tools yet.
 See [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Install
-1. Download `Blender-Direct-Modeling-<version>-windows-x64.zip` from
+1. Get `Blender-Direct-Modeling-<version>-windows-x64.zip`. No release exists yet, so use the
+   `extension` artifact of a green CI run; later releases will appear under
    [Releases](https://github.com/adam1442/Blender-Direct-Modeling/releases).
 2. Blender → Edit → Preferences → Get Extensions → ⌄ menu → Install from Disk.
 3. In the 3D View press `N` and open the **BDM** tab.
