@@ -182,3 +182,11 @@ def collect_document(objects):
             body = Body(obj.get(PROP_ID, ""), obj.name, BodyKind(obj.get(PROP_KIND, "solid")), obj[PROP_BREP])
             document = document.add_body(body)
     return document
+
+
+def preview_mesh(obj, shape):
+    """Show ``shape`` coarsely without touching the stored geometry.
+
+    ``rebuild`` restores the real mesh; load and undo handlers would too.
+    """
+    write_mesh(obj.data, tessellate.tessellate(shape, quality="DRAFT"), "preview")

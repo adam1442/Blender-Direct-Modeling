@@ -1,13 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""One module per tool family. bpy is imported lazily so the registry stays testable."""
+"""One module per tool. bpy is imported lazily so the registry stays testable."""
+
+import importlib
 
 from . import registry
 
+# Registration order is the toolbar order inside each group.
+MODULES = (
+    "select_modes", "add_box", "add_primitives", "extrude", "boolean", "fillet", "offset",
+    "delete", "body_tools", "move", "rotate", "scale", "view_tools", "system",
+)
+
 
 def _modules():
-    from . import add_box, add_primitives, body_tools
-
-    return (add_box, add_primitives, body_tools)
+    return [importlib.import_module(f"{__name__}.{name}") for name in MODULES]
 
 
 def _tools_of(module):

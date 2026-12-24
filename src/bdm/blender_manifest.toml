@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "blender_direct_modeling"
-version = "0.0.1"
+version = "0.1.0"
 name = "Blender Direct Modeling"
 tagline = "Exact B-rep direct modeling inside Blender"
 maintainer = "adam1442"

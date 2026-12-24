@@ -14,6 +14,7 @@ from .errors import TopologyError
 from .ocp import IndexedShapeMap, static
 
 SOLID = TopAbs_ShapeEnum.TopAbs_SOLID
+SHELL = TopAbs_ShapeEnum.TopAbs_SHELL
 FACE = TopAbs_ShapeEnum.TopAbs_FACE
 EDGE = TopAbs_ShapeEnum.TopAbs_EDGE
 VERTEX = TopAbs_ShapeEnum.TopAbs_VERTEX

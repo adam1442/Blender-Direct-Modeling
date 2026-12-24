@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The one tool list. Toolbar, keymap and command search are generated from it."""
+"""The one tool list. Toolbar, keymap, add menu and command search come from it."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Optional
+
+# Toolbar order. Groups without any registered tool are not shown.
+GROUPS = ("Sketch", "Solid", "Modify", "Surface", "Transform", "View", "IO")
 
 
 def _always(context):
@@ -13,11 +16,15 @@ def _always(context):
 class Tool:
     id: str
     label: str
-    icon: str
-    group: str
+    icon: str                      # name in ui/icons_data.py
+    group: str                     # one of GROUPS, or "Select" / "System" (not in the rail)
     operator: str
-    hotkey: Optional[dict] = None  # keyword arguments for keymap_items.new
+    hotkey: Optional[dict] = None  # {"type": "E", "shift": True, ...}
     availability: Callable = _always
+    description: str = ""
+    props: dict = field(default_factory=dict)  # operator properties
+    alt_hotkey: Optional[dict] = None
+    add_menu: bool = False
 
 
 _tools = {}
@@ -33,12 +40,17 @@ def clear():
     _tools.clear()
 
 
+def get(tool_id):
+    return _tools.get(tool_id)
+
+
 def all_tools():
     return list(_tools.values())
 
 
 def grouped():
-    groups = {}
+    """``{group: [tools]}`` in toolbar order; unknown groups follow."""
+    groups = {name: [] for name in GROUPS}
     for tool in _tools.values():
         groups.setdefault(tool.group, []).append(tool)
-    return groups
+    return {name: tools for name, tools in groups.items() if tools}

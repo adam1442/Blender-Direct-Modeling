@@ -1,100 +1,76 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Cylinder, sphere, cone, torus (PRM-002..005). Temporary redo-panel versions."""
+"""Cylinder, sphere, cone, torus (PRM-002..005)."""
 
 import bpy
 
-from ..bridge import document
 from ..core import primitives
-from ..core.errors import KernelError
+from .add_box import PrimitiveTool, length
 from .registry import Tool
 
 
-def _length(name, default, minimum=1e-4):
-    # DISTANCE properties follow the scene's unit settings automatically.
-    return bpy.props.FloatProperty(
-        name=name, default=default, min=minimum, subtype="DISTANCE", unit="LENGTH"
-    )
-
-
-class _AddPrimitive:
-    bl_options = {"REGISTER", "UNDO"}
-
-    @classmethod
-    def poll(cls, context):
-        return context.mode == "OBJECT"
-
-    def execute(self, context):
-        try:
-            document.create_object(context, self.build(), self.bl_label)
-        except KernelError as exc:
-            self.report({"ERROR"}, str(exc))
-            return {"CANCELLED"}
-        return {"FINISHED"}
-
-
-class BDM_OT_add_cylinder(_AddPrimitive, bpy.types.Operator):
+class BDM_OT_add_cylinder(PrimitiveTool, bpy.types.Operator):
     bl_idname = "bdm.add_cylinder"
     bl_label = "Cylinder"
     bl_description = "Add an exact B-rep cylinder at the 3D cursor"
+    value_name = "Radius"
+    dimensions = ("radius", "height")
 
-    radius: _length("Radius", 1.0)
-    height: _length("Height", 2.0)
+    radius: length("Radius", 1.0)
+    height: length("Height", 2.0)
 
-    def build(self):
-        return primitives.make_cylinder(self.radius, self.height)
+    def shape(self, sizes):
+        return primitives.make_cylinder(*sizes)
 
 
-class BDM_OT_add_sphere(_AddPrimitive, bpy.types.Operator):
+class BDM_OT_add_sphere(PrimitiveTool, bpy.types.Operator):
     bl_idname = "bdm.add_sphere"
     bl_label = "Sphere"
     bl_description = "Add an exact B-rep sphere at the 3D cursor"
+    value_name = "Radius"
+    dimensions = ("radius",)
 
-    radius: _length("Radius", 1.0)
+    radius: length("Radius", 1.0)
 
-    def build(self):
-        return primitives.make_sphere(self.radius)
+    def shape(self, sizes):
+        return primitives.make_sphere(*sizes)
 
 
-class BDM_OT_add_cone(_AddPrimitive, bpy.types.Operator):
+class BDM_OT_add_cone(PrimitiveTool, bpy.types.Operator):
     bl_idname = "bdm.add_cone"
     bl_label = "Cone"
     bl_description = "Add an exact B-rep cone or frustum at the 3D cursor"
+    value_name = "Bottom Radius"
+    dimensions = ("radius1", "height", "radius2")
 
-    radius1: _length("Bottom Radius", 1.0, 0.0)
-    radius2: _length("Top Radius", 0.0, 0.0)
-    height: _length("Height", 2.0)
+    radius1: length("Bottom Radius", 1.0, 0.0)
+    radius2: length("Top Radius", 0.0, 0.0)
+    height: length("Height", 2.0)
 
-    def build(self):
-        return primitives.make_cone(self.radius1, self.radius2, self.height)
+    def shape(self, sizes):
+        return primitives.make_cone(sizes[0], sizes[2], sizes[1])
 
 
-class BDM_OT_add_torus(_AddPrimitive, bpy.types.Operator):
+class BDM_OT_add_torus(PrimitiveTool, bpy.types.Operator):
     bl_idname = "bdm.add_torus"
     bl_label = "Torus"
     bl_description = "Add an exact B-rep torus at the 3D cursor"
+    value_name = "Ring Radius"
+    dimensions = ("major_radius", "minor_radius")
 
-    major_radius: _length("Ring Radius", 1.5)
-    minor_radius: _length("Tube Radius", 0.4)
+    major_radius: length("Ring Radius", 1.5)
+    minor_radius: length("Tube Radius", 0.4)
 
-    def build(self):
-        return primitives.make_torus(self.major_radius, self.minor_radius)
+    def shape(self, sizes):
+        return primitives.make_torus(*sizes)
 
 
 CLASSES = (BDM_OT_add_cylinder, BDM_OT_add_sphere, BDM_OT_add_cone, BDM_OT_add_torus)
 
 TOOLS = tuple(
     Tool(
-        id=tool_id,
-        label=cls.bl_label,
-        icon=icon,
-        group="Primitives",
-        operator=cls.bl_idname,
-        availability=lambda context: context.mode == "OBJECT",
+        id=tool_id, label=cls.bl_label, icon=cls.bl_label.lower(), group="Solid",
+        operator=cls.bl_idname, availability=cls.poll,
+        description=f"Exact {cls.bl_label.lower()} at the 3D cursor", add_menu=True,
     )
-    for tool_id, cls, icon in (
-        ("PRM-002", BDM_OT_add_cylinder, "MESH_CYLINDER"),
-        ("PRM-003", BDM_OT_add_sphere, "MESH_UVSPHERE"),
-        ("PRM-004", BDM_OT_add_cone, "MESH_CONE"),
-        ("PRM-005", BDM_OT_add_torus, "MESH_TORUS"),
-    )
+    for tool_id, cls in zip(("PRM-002", "PRM-003", "PRM-004", "PRM-005"), CLASSES)
 )

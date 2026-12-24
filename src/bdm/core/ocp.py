@@ -14,10 +14,16 @@ except ImportError:  # OCP 7.x
     from OCP.TopTools import TopTools_IndexedMapOfShape as IndexedShapeMap
 
 
+try:
+    from OCP.collections import List_TopoDS_Shape as ShapeList
+except ImportError:  # OCP 7.x
+    from OCP.TopTools import TopTools_ListOfShape as ShapeList
+
+
 def static(owner, name):
     """Return static method ``name`` of ``owner`` with or without ``_s``."""
     func = getattr(owner, name + "_s", None)
     return func if func is not None else getattr(owner, name)
 
 
-__all__ = ["IndexedShapeMap", "static"]
+__all__ = ["IndexedShapeMap", "ShapeList", "static"]

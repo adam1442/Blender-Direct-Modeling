@@ -75,8 +75,8 @@ class BDM_OT_apply_scale(_BodyOperator, bpy.types.Operator):
 CLASSES = (BDM_OT_rebuild, BDM_OT_apply_scale)
 
 TOOLS = (
-    Tool("FND-005", "Rebuild Mesh", "FILE_REFRESH", "Body",
-         BDM_OT_rebuild.bl_idname, availability=_available),
-    Tool("FND-006", "Apply Scale", "FULLSCREEN_ENTER", "Body",
-         BDM_OT_apply_scale.bl_idname, availability=_available),
+    Tool("FND-005", "Rebuild Mesh", "rebuild", "Modify", BDM_OT_rebuild.bl_idname,
+         availability=_available, description="Re-create the display mesh"),
+    Tool("FND-006", "Apply Scale", "apply_scale", "Modify", BDM_OT_apply_scale.bl_idname,
+         availability=_available, description="Bake object scale into the geometry"),
 )

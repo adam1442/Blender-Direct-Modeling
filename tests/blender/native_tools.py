@@ -228,6 +228,9 @@ class RecordingLayout:
 
     row = box
 
+    def column(self, **_options):
+        return RecordingLayout(self.log)
+
     def label(self, **options):
         self.log.append(("label", options))
 
@@ -236,6 +239,7 @@ class RecordingLayout:
 
     def operator(self, idname, **options):
         self.log.append(("operator", idname, options))
+        return type("Props", (), {})()
 
 
 def test_panel():
@@ -246,12 +250,10 @@ def test_panel():
     panel.draw(fake, bpy.context)
     buttons = [entry for entry in log if entry[0] == "operator"]
     tools = load("tools.registry").all_tools()
-    check(len(buttons) == len(tools) == 7, "panel shows one button per registered tool")
-    icons = bpy.types.UILayout.bl_rna.functions["operator"].parameters["icon"].enum_items
-    for _, idname, options in buttons:
+    check(len(buttons) == len(tools) + 1, "panel shows the mode button and every registered tool")
+    for _, idname, _options in buttons:
         group, name = idname.split(".")
-        check(hasattr(bpy.types, f"{group.upper()}_OT_{name}") and options["icon"] in icons,
-              f"button {idname} has a registered operator and a real icon")
+        check(name in dir(getattr(bpy.ops, group)), f"button {idname} has a registered operator")
 
 
 def main():
