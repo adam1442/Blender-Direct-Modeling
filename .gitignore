@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.cache/
+/src/bdm/wheels/
+/dist/
+/index.html
+*.zip
+*.sha256
+notes.md
+.env
+*.blend1

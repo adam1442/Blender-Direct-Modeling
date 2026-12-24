@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - id: build
+        uses: ./.github/actions/build-and-test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: ${{ steps.build.outputs.zip }}

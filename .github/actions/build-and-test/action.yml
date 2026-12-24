@@ -1,0 +1,82 @@
+name: Build and test the extension
+description: Shared by ci.yml and release.yml so a release runs the same tests
+outputs:
+  zip:
+    description: Path of the built extension zip
+    value: ${{ steps.build.outputs.zip }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve newest Blender 5.3 patch
+      id: resolve
+      shell: pwsh
+      run: ./scripts/get_blender.ps1 -ResolveOnly
+
+    - uses: actions/cache@v6
+      with:
+        path: .cache/blender
+        key: blender-windows-x64-${{ steps.resolve.outputs.version }}
+
+    - name: Get Blender
+      id: blender
+      shell: pwsh
+      run: ./scripts/get_blender.ps1 -Version ${{ steps.resolve.outputs.version }}
+
+    - name: Detect Blender's Python version
+      id: python
+      shell: pwsh
+      env:
+        BLENDER: ${{ steps.blender.outputs.exe }}
+      run: |
+        $out = & $env:BLENDER --background --factory-startup --python-expr "import sys; print('BDMPY=%d.%d' % sys.version_info[:2])" | Out-String
+        if ($out -notmatch 'BDMPY=(\d+\.\d+)') { throw "Could not detect Blender's Python version: $out" }
+        $version = $Matches[1]
+        Write-Host "::notice::Blender ${{ steps.resolve.outputs.version }} bundles Python $version"
+        "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ steps.python.outputs.version }}
+
+    - name: Fetch wheels and run unit tests
+      shell: pwsh
+      run: |
+        python scripts/fetch_wheels.py --python-version ${{ steps.python.outputs.version }}
+        if ($LASTEXITCODE -ne 0) { throw "fetch_wheels failed" }
+        python -m pip install pytest==8.4.2
+        if ($LASTEXITCODE -ne 0) { throw "pytest install failed" }
+        python -m pip install --no-index --find-links src/bdm/wheels cadquery-ocp-novtk==8.0.1.1.0
+        if ($LASTEXITCODE -ne 0) { throw "OCP install failed" }
+        python -m pytest tests/unit -v
+        if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
+
+    - name: Validate and build the extension
+      id: build
+      shell: pwsh
+      env:
+        BLENDER: ${{ steps.blender.outputs.exe }}
+      run: |
+        & $env:BLENDER --command extension validate src/bdm
+        if ($LASTEXITCODE -ne 0) { throw "Source validation failed" }
+        $version = python -c "import tomllib; print(tomllib.load(open('src/bdm/blender_manifest.toml','rb'))['version'])"
+        New-Item -ItemType Directory -Force -Path dist | Out-Null
+        $zip = Join-Path (Resolve-Path dist) "Blender-Direct-Modeling-$version-windows-x64.zip"
+        & $env:BLENDER --command extension build --source-dir src/bdm --output-filepath $zip
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip)) { throw "Build failed" }
+        & $env:BLENDER --command extension validate $zip
+        if ($LASTEXITCODE -ne 0) { throw "Zip validation failed" }
+        "zip=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+    - name: Install into a clean profile and run the smoke test
+      shell: pwsh
+      env:
+        BLENDER: ${{ steps.blender.outputs.exe }}
+        ZIP: ${{ steps.build.outputs.zip }}
+        BLENDER_USER_RESOURCES: ${{ runner.temp }}\bdm-profile
+      run: |
+        New-Item -ItemType Directory -Force -Path $env:BLENDER_USER_RESOURCES | Out-Null
+        & $env:BLENDER --command extension install-file --repo user_default --enable $env:ZIP
+        if ($LASTEXITCODE -ne 0) { throw "Install failed" }
+        & $env:BLENDER --background --python-exit-code 1 --python tests/blender/smoke.py
+        if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
