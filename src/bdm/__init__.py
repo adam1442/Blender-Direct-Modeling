@@ -8,7 +8,9 @@ imported by plain CPython in unit tests.
 
 def register():
     from . import interaction, tools, ui
+    from .bridge import sync
 
+    sync.register()
     tools.register()
     ui.register()
     interaction.register()
@@ -16,7 +18,9 @@ def register():
 
 def unregister():
     from . import interaction, tools, ui
+    from .bridge import sync
 
     interaction.unregister()
     ui.unregister()
     tools.unregister()
+    sync.unregister()

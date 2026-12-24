@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""One module per tool. bpy is imported lazily so the registry stays testable."""
+"""One module per tool family. bpy is imported lazily so the registry stays testable."""
 
 from . import registry
 
 
 def _modules():
-    from . import add_box
+    from . import add_box, add_primitives, body_tools
 
-    return (add_box,)
+    return (add_box, add_primitives, body_tools)
+
+
+def _tools_of(module):
+    return getattr(module, "TOOLS", None) or (module.TOOL,)
 
 
 def register():
@@ -16,7 +20,8 @@ def register():
     for module in _modules():
         for cls in module.CLASSES:
             bpy.utils.register_class(cls)
-        registry.register(module.TOOL)
+        for tool in _tools_of(module):
+            registry.register(tool)
 
 
 def unregister():

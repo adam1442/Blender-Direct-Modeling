@@ -1,21 +1,25 @@
 # Feature checklist
 
 Status: **done** (CI-proven and complete) / **partial** / **todo**.
-"Verified" says how. As of Phase 0 **nothing has been run**: no CI, no Blender.
-IDs are permanent. Never renumber them.
+"Verified" says how. The Phase 0 commit has a successful CI run; Phase 1 code has
+**not been run**. IDs are permanent. Never renumber them.
 
-## Phases
+## Phases (original roadmap; see DECISIONS 18)
 0 foundation · 1 selection, transform, UI framework · 2 planes and sketching ·
 3 solids · 4 booleans · 5 solid editing · 6 sweeps and surfaces ·
 7 patterns, organisation, measurement · 8 view, materials, interchange
 
-## Foundation (Phase 0)
+## Foundation
 | ID | Item | Status | Verified |
 |---|---|---|---|
-| FND-001 | Extension skeleton and tool registry | partial | untested |
-| FND-002 | B-rep persistence and mesh id mapping | partial (undo/redo not covered by tests) | untested |
-| FND-003 | CI on windows-latest with Blender 5.3 | partial | untested |
+| FND-001 | Extension skeleton and tool registry | partial | Phase 0 CI |
+| FND-002 | B-rep persistence, mesh id mapping, handlers, duplicates | partial | save/load: Phase 0 CI; rest untested |
+| FND-003 | CI on windows-latest with Blender 5.3 | partial | Phase 0 CI |
 | FND-004 | Release workflow | partial | untested |
+| FND-005 | Rebuild Mesh and quality setting | partial | untested |
+| FND-006 | Apply Scale | partial | untested |
+| FND-007 | Document model, typed errors, binary serialization | partial | untested |
+| FND-008 | History-based naming | partial (fillet only) | untested |
 
 ## Tools
 | ID | Tool | Phase | Status | Verified |
@@ -25,7 +29,7 @@ IDs are permanent. Never renumber them.
 | XFM-002 | Rotate | 1 | todo | - |
 | XFM-003 | Scale | 1 | todo | - |
 | UI-001 | Command search | 1 | todo | - |
-| PLN-001 | Construction planes | 2 | todo | - |
+| PLN-001 | Construction planes | 2 | todo (core data type only) | - |
 | SKT-001 | Line | 2 | todo | - |
 | SKT-002 | Polyline | 2 | todo | - |
 | SKT-003 | Rectangle, corner | 2 | todo | - |
@@ -47,11 +51,11 @@ IDs are permanent. Never renumber them.
 | CRV-005 | Curve chamfer | 2 | todo | - |
 | CRV-006 | Join | 2 | todo | - |
 | CRV-007 | Explode | 2 | todo | - |
-| PRM-001 | Box | 3 (started in 0) | partial: redo-panel input only, no modal preview, Enter/Esc or custom icon | untested |
-| PRM-002 | Cylinder | 3 | todo | - |
-| PRM-003 | Sphere | 3 | todo | - |
-| PRM-004 | Cone | 3 | todo | - |
-| PRM-005 | Torus | 3 | todo | - |
+| PRM-001 | Box | 3 | partial: redo-panel input, no modal preview or custom icon | Phase 0 CI (operator runs) |
+| PRM-002 | Cylinder | 3 | partial: as PRM-001 | untested |
+| PRM-003 | Sphere | 3 | partial: as PRM-001 | untested |
+| PRM-004 | Cone | 3 | partial: as PRM-001 | untested |
+| PRM-005 | Torus | 3 | partial: as PRM-001 | untested |
 | SLD-001 | Extrude | 3 | todo | - |
 | SLD-002 | Push/pull | 3 | todo | - |
 | SLD-003 | Revolve | 3 | todo | - |
@@ -61,7 +65,7 @@ IDs are permanent. Never renumber them.
 | BOL-004 | Slice | 4 | todo | - |
 | BOL-005 | Cut | 4 | todo | - |
 | BOL-006 | Imprint | 4 | todo | - |
-| MOD-001 | Fillet, constant | 5 | partial: kernel function only, no UI | untested |
+| MOD-001 | Fillet, constant | 5 | partial: kernel function only, no UI | Phase 0 CI (kernel) |
 | MOD-002 | Fillet, variable | 5 | todo | - |
 | MOD-003 | Chamfer | 5 | todo | - |
 | MOD-004 | Offset face | 5 | todo | - |

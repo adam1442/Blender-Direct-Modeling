@@ -1,38 +1,39 @@
-# Handoff after Phase 0
+# Handoff after Phase 1
 
 ## State
-All Phase 0 files are written. **None of the code has been executed**, and the
-agent that wrote it had no shell: nothing was cloned, committed, pushed or run
-in CI. The remote repository was empty when checked.
+**The Phase 1 code has not been executed.** The agent had no shell: it read the
+public repo over the web, wrote files, and could not commit, push or run CI.
 
-## Checked against online sources
-- Blender 5.3.0 and 5.3.1 exist; 5.3.1 publishes a `.sha256` file.
-- Extension CLI commands and manifest fields (Blender manual).
-- Wheel versions and dependencies (PyPI). Python 3.13 (secondary sources; CI detects it).
-- OCP 8 renames (third-party migration notes, not OCP's own docs).
+Previous phase: CI run 51640778589 on commit 1e26e36 ("init") reports success
+with Blender 5.3.1 / Python 3.13. Job logs were not readable, so only the step
+conclusions and one notice annotation were seen.
+
+## Apply and push
+Copy these over a clone of `main` (same paths), then commit and push:
+`src/`, `tests/`, `docs/`, `.github/actions/`, `CHANGELOG.md`.
+Do not add `index.html` (preview page only).
 
 ## Next steps, in order
-1. Copy these files into a clone, then:
-   ```
-   curl -fsSL https://www.gnu.org/licenses/gpl-3.0.txt -o LICENSE
-   git add -A
-   git commit -m "Phase 0: foundation, CI and release"
-   git push origin main
-   ```
-   Do not add `index.html` or `dist/` (both are ignored). Pushing files under
-   `.github/workflows/` needs a token with the `workflow` permission.
-2. Watch Actions → CI. Fix until green. Likely failure points:
-   OCP call signatures in `core/`, DLL loading of the wheel inside Blender,
-   PowerShell quoting in the composite action.
-3. Run Actions → Release with version `0.0.1`, draft = true. Check the zip and
-   `.sha256` are attached.
-4. Inspect the zip for third-party license texts (see THIRD_PARTY.md).
-5. Do `docs/MANUAL_TEST.md`, then update the status columns in FEATURES.md.
-6. Start Phase 1: SEL-001 (use the id attributes), XFM-001..003, UI-001, custom icons.
+1. Push and watch CI. Fix until green. Most likely failure points:
+   - `maker.Modified()/Generated()` iteration under OCP 8 (`core/naming.py`);
+   - `BRepGProp_Face.Normal`, `GCPnts_TangentialDeflection`, `BinTools` bindings;
+   - `test_fillet_history_keeps_faces`: OCCT may report less history than assumed;
+   - undo/redo in background mode (a warning annotation means it was skipped;
+     a crash would be a Blender limitation, then move it to the manual test);
+   - `normals_split_custom_set` on wire-only or pole geometry.
+2. Do `docs/MANUAL_TEST.md`; update FEATURES.md from CI and manual results.
+3. Replace `LICENSE` with the full GPL-3.0 text
+   (`curl -fsSL https://www.gnu.org/licenses/gpl-3.0.txt -o LICENSE`) if still short,
+   and check third-party license texts in the built zip (THIRD_PARTY.md).
+4. SEL-001 (selection from the id attributes; use `naming.History.remap`),
+   XFM-001..003, UI-001, custom icons, modal preview for primitives.
 
 ## Known gaps
-- Box has no modal preview and no custom icon.
-- Undo/redo is expected to work but is not tested.
-- Editing a BDM object in Edit Mode diverges from its B-rep; it is overwritten on
-  the next B-rep operation.
-- Applying or scaling object transforms is not reflected in the B-rep.
+- Primitives use Blender's redo panel: no modal preview, Enter/Esc or custom icons.
+- No tool uses `local_length` yet; the first length-based tool must.
+- `fillet_edges` has no UI.
+- Construction planes exist only in `core/`; they are not stored in .blend files.
+- Mixed solid+wire compounds report as solid.
+- Draft quality is not yet used for drag previews (no modal tools).
+- Edit Mode changes are not written back to the B-rep and are lost on rebuild.
+- Apply Scale on a parent also changes how its children are placed.

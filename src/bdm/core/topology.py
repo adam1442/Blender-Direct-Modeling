@@ -2,19 +2,24 @@
 """Deterministic 0-based ids for the faces, edges and vertices of a shape.
 
 Ids follow TopExp_Explorer order, so they are identical for a shape and its
-serialized copy. They are NOT persistent across modelling operations.
+serialized copy. They are NOT persistent across modelling operations; use
+``naming`` to carry a selection through an operation.
 """
 
 from OCP.TopAbs import TopAbs_ShapeEnum
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 
-from .errors import KernelError
+from .errors import TopologyError
 from .ocp import IndexedShapeMap, static
 
+SOLID = TopAbs_ShapeEnum.TopAbs_SOLID
 FACE = TopAbs_ShapeEnum.TopAbs_FACE
 EDGE = TopAbs_ShapeEnum.TopAbs_EDGE
 VERTEX = TopAbs_ShapeEnum.TopAbs_VERTEX
+
+KINDS = ("face", "edge", "vertex")
+_ENUMS = {"face": FACE, "edge": EDGE, "vertex": VERTEX}
 
 
 def explore(shape, kind):
@@ -39,9 +44,7 @@ def as_vertex(shape):
 
 class Topology:
     def __init__(self, shape):
-        self._faces = self._index(shape, FACE)
-        self._edges = self._index(shape, EDGE)
-        self._vertices = self._index(shape, VERTEX)
+        self._maps = {kind: self._index(shape, _ENUMS[kind]) for kind in KINDS}
 
     @staticmethod
     def _index(shape, kind):
@@ -50,34 +53,46 @@ class Topology:
             mapping.Add(sub)
         return mapping
 
+    def count(self, kind):
+        return self._maps[kind].Extent()
+
     @property
     def face_count(self):
-        return self._faces.Extent()
+        return self.count("face")
 
     @property
     def edge_count(self):
-        return self._edges.Extent()
+        return self.count("edge")
 
     @property
     def vertex_count(self):
-        return self._vertices.Extent()
+        return self.count("vertex")
 
-    def _get(self, mapping, index, label):
+    def get(self, kind, index):
+        mapping = self._maps[kind]
         if not 0 <= index < mapping.Extent():
-            raise KernelError(f"{label} id {index} does not exist")
+            raise TopologyError(f"{kind.title()} id {index} does not exist")
         return mapping.FindKey(index + 1)
 
+    def find(self, sub):
+        """Return ``(kind, id)`` of a sub-shape, or None if it is not in the shape."""
+        for kind in KINDS:
+            if sub.ShapeType() == _ENUMS[kind]:
+                index = self._maps[kind].FindIndex(sub) - 1
+                return (kind, index) if index >= 0 else None
+        return None
+
     def face(self, index):
-        return as_face(self._get(self._faces, index, "Face"))
+        return as_face(self.get("face", index))
 
     def edge(self, index):
-        return as_edge(self._get(self._edges, index, "Edge"))
+        return as_edge(self.get("edge", index))
 
     def vertex(self, index):
-        return as_vertex(self._get(self._vertices, index, "Vertex"))
+        return as_vertex(self.get("vertex", index))
 
     def edge_id(self, edge):
-        return self._edges.FindIndex(edge) - 1
+        return self._maps["edge"].FindIndex(edge) - 1
 
     def vertex_id(self, vertex):
-        return self._vertices.FindIndex(vertex) - 1
+        return self._maps["vertex"].FindIndex(vertex) - 1
