@@ -267,6 +267,14 @@ def test_spline_points_can_be_read_and_moved(through, closed):
     assert again[1] == near((1, 2, 0))
 
 
+@pytest.mark.parametrize("count, closed", [(2, False), (3, False), (3, True), (6, False)])
+def test_every_through_point_can_be_read_back(count, closed):
+    given = [(0, 0), (1, 1.5), (3, 0), (4, 2), (6, 1), (7, 3)][:count]
+    edge = edges(sketch.spline_through(XY, given, closed))[0]
+    points, _ = curves.spline_points(edge, True)
+    assert [p[:2] for p in points] == [near(p) for p in given]
+
+
 def test_planes_round_trip_and_key():
     plane = planes.from_points((1, 2, 3), (1, 3, 3), (1, 2, 4))
     assert plane.normal == near((1, 0, 0))

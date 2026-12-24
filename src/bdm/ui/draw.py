@@ -32,6 +32,7 @@ GIZMO = {"X": (0.95, 0.33, 0.36, 1.0), "Y": (0.48, 0.82, 0.33, 1.0),
          "Z": (0.34, 0.60, 0.98, 1.0), "W": (0.86, 0.89, 0.92, 1.0)}
 HOT = (1.0, 0.86, 0.22, 1.0)
 CONSTRUCTION = (0.95, 0.55, 0.85, 1.0)
+CURVE = (0.80, 0.90, 1.00, 1.0)
 
 _shaders = {}
 
@@ -239,7 +240,7 @@ def _segments(polylines, dashed=False, dash=0.0):
 _dashes = {}
 
 
-def _construction_segments(obj, dash):
+def _curve_segments(obj, dash):
     matrix = obj.matrix_world
     key = (obj.session_uid, obj[document.PROP_BREP][:32], round(dash, 6),
            tuple(v for row in matrix for v in row))
@@ -248,7 +249,7 @@ def _construction_segments(obj, dash):
             _dashes.clear()
         vertices = obj.data.vertices
         lines = [[tuple(matrix @ vertices[i].co) for i in edge.vertices] for edge in obj.data.edges]
-        _dashes[key] = _segments(lines, True, dash)
+        _dashes[key] = _segments(lines, dash > 0, dash)
     return _dashes[key]
 
 
@@ -274,8 +275,11 @@ def draw_sketch(context):
                       planes.to_world(plane, u0 + half * step, v0 + i * step)]
         _lines(lines, (0.45, 0.6, 0.7, 0.16), 1.0 * s)
     for obj in context.visible_objects:
-        if document.has_shape(obj) and sketch.is_construction(obj):
-            _lines(_construction_segments(obj, size / 80.0), CONSTRUCTION, 2.0 * s)
+        if sketch.is_curve(obj):
+            if sketch.is_construction(obj):
+                _lines(_curve_segments(obj, size / 80.0), CONSTRUCTION, 2.0 * s)
+            else:  # Blender's black wires are hard to see on a dark viewport
+                _lines(_curve_segments(obj, 0.0), CURVE, 1.6 * s)
     overlay = ui.sketch
     if overlay is None:
         return

@@ -35,5 +35,5 @@ mkdir -p "$BLENDER_USER_RESOURCES"
 "$BLENDER" --command extension install-file --repo user_default --enable "$WORK/bdm.zip" >/dev/null
 cd "$ROOT"
 "$BLENDER" --gpu-backend opengl --enable-event-simulate --python-exit-code 1 \
-    --python tests/gui/interaction.py 2>&1 | tee "$WORK/gui.log"
+    --python "${BDM_GUI_TEST:-tests/gui/interaction.py}" 2>&1 | tee "$WORK/gui.log"
 grep -q "GUI TEST PASSED" "$WORK/gui.log"

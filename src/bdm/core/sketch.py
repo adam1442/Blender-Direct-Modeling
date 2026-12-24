@@ -4,7 +4,13 @@
 import math
 
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
-from OCP.collections import Array1_double, Array1_gp_Pnt, Array1_int, HArray1_gp_Pnt
+from OCP.collections import (
+    Array1_double,
+    Array1_gp_Pnt,
+    Array1_int,
+    HArray1_double,
+    HArray1_gp_Pnt,
+)
 from OCP.GC import GC_MakeArcOfCircle
 from OCP.Geom import Geom_BSplineCurve
 from OCP.GeomAPI import GeomAPI_Interpolate
@@ -234,11 +240,25 @@ def interpolate(points, closed=False):
         array = HArray1_gp_Pnt(1, len(points))
         for i, point in enumerate(points, 1):
             array.SetValue(i, gp_Pnt(*point))
-        maker = GeomAPI_Interpolate(array, closed, 1e-7)
+        # Chord-length parameters, so each point's knot value is known.
+        parameters = [0.0]
+        for a, b in zip(points, list(points[1:]) + ([points[0]] if closed else [])):
+            parameters.append(parameters[-1] + math.dist(a, b))
+        values = HArray1_double(1, len(parameters))
+        for i, value in enumerate(parameters, 1):
+            values.SetValue(i, value)
+        maker = GeomAPI_Interpolate(array, values, closed, 1e-7)
         maker.Perform()
         if not maker.IsDone():
             raise OperationFailedError("No spline passes through these points")
-        return BRepBuilderAPI_MakeEdge(maker.Curve()).Edge()
+        curve = maker.Curve()
+        # Few points give one Bezier span: add the missing knots (the shape is
+        # unchanged), so that the passage points can be read back from the knots.
+        knots = [curve.Knot(i) for i in range(1, curve.NbKnots() + 1)]
+        for value in parameters[1:-1]:
+            if all(abs(value - knot) > 1e-9 for knot in knots):
+                curve.InsertKnot(value, 1, 1e-9, False)
+        return BRepBuilderAPI_MakeEdge(curve).Edge()
 
     return _guard("Spline", build)
 
