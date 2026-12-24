@@ -25,6 +25,18 @@ NAVIGATION = {
     "NDOF_MOTION", "NUMPAD_PERIOD",
 }
 _CONFIRM = {"RET", "NUMPAD_ENTER", "SPACE"}
+_running = []  # tools with a live preview
+
+
+def abort_running():
+    """Roll back live previews before the add-on goes away or a file is replaced."""
+    for tool in list(_running):
+        try:
+            tool.restore(bpy.context)
+            tool._finish(bpy.context)
+        except (ReferenceError, RuntimeError, AttributeError) as exc:
+            print(f"BDM: could not roll back a running tool: {exc}")
+    _running.clear()
 
 
 class ModalTool:
@@ -108,6 +120,8 @@ class ModalTool:
             raise
         self._timer = context.window_manager.event_timer_add(0.05, window=context.window)
         context.window_manager.modal_handler_add(self)
+        self._done = False
+        _running.append(self)
         return {"RUNNING_MODAL"}
 
     def _pixel_size(self, context, pivot):
@@ -155,6 +169,11 @@ class ModalTool:
         if self._problem:
             fields.append(("Problem", self._problem))
         ui.hud = ToolHud(self.bl_label, tuple(fields), tuple(self.hud_options()), self.hint)
+        from .mode import session
+
+        if not session.active:  # started from the panel: no viewport HUD is drawn
+            text = "   ".join(f"{label}: {value}" for label, value in fields)
+            context.area.header_text_set(f"{self.bl_label}   {text}   |   {self.hint}")
         context.area.tag_redraw()
 
     def _refresh(self, context, force=False):
@@ -176,9 +195,13 @@ class ModalTool:
         self._update_hud(context)
 
     def _finish(self, context):
+        self._done = True
+        if self in _running:
+            _running.remove(self)
         context.window_manager.event_timer_remove(self._timer)
         ui.hud = None
         if context.area:
+            context.area.header_text_set(None)
             context.area.tag_redraw()
 
     def cancel(self, context):  # window closed or file loaded while running
@@ -225,11 +248,9 @@ class ModalTool:
             return self._abort(context)
 
     def _handle(self, context, event):
-        from .mode import session
-
         kind = event.type
-        if not session.active and ui.hud is None:
-            return self._abort(context)
+        if self._done:  # rolled back from outside
+            return {"CANCELLED"}
         if kind == "TIMER":
             self._refresh(context)
             return {"PASS_THROUGH"}

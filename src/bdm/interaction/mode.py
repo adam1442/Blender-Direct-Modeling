@@ -13,6 +13,7 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
+from . import modal
 from .state import ui
 
 PROP_SNAPSHOT = "bdm_mode_snapshot"  # crash/recover backup, stored on the scene
@@ -254,6 +255,7 @@ def _on_save_post(*_args):
 
 @persistent
 def _on_load_pre(*_args):
+    modal.abort_running()
     exit(restore_tool=False)
 
 
@@ -300,6 +302,7 @@ def register():
 
 
 def unregister():
+    modal.abort_running()
     exit()
     for target, function in _handlers():
         if function in target:
