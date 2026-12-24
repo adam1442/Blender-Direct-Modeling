@@ -10,6 +10,16 @@ IDs are permanent. Never renumber them.
 - **SIM-L** `scripts/test_gui_linux.sh`: simulated mouse and keyboard input in that same
   Linux window. Repeatable, but not part of CI.
 
+## Phase 4: sketching and curves
+Status and proof per tool are in the Tools table below (PLN-*, SKT-*, CRV-*).
+SIM-L here is `tests/gui/sketching.py` (Linux, not in CI).
+
+| Item | Status | Verified |
+|---|---|---|
+| Live dimensions, typed and locked while drawing | done | CI-U, SIM-L (width/height; others unit-tested) |
+| Closed-region detection with holes, selectable faces | done | CI-U, CI-B, SIM-L |
+| Extrude a region face into a new solid (part of SLD-001) | done | CI-U, CI-B, SIM-L |
+
 ## Phase 3: selection, snapping, gizmos, transforms
 | ID | Item | Status | Verified |
 |---|---|---|---|
@@ -27,7 +37,7 @@ IDs are permanent. Never renumber them.
 | XFM-004 | Pivot: median, active, cursor, origin, individual, picked point | done | CI-B (except active, cursor), SIM-L (picked) |
 | ORG-001 | Duplicate (Shift+D), bodies and curves | done | CI-B, SIM-L |
 | ORG-002 | Align bounding boxes (Alt+L) | done; no face-to-face alignment | CI-B, SIM-L |
-| XFM-005 | Move / rotate / scale of sketch curves (wire bodies) | partial: works, but no tool creates curves yet | CI-B |
+| XFM-005 | Move / rotate / scale of sketch curves (wire bodies) | done | CI-B |
 
 ## Phase 2 interface
 | ID | Item | Status | Verified |
@@ -55,7 +65,7 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 | FND-005 | Rebuild Mesh, quality setting (Draft/Normal/Fine) | done | CI-U, CI-B |
 | FND-006 | Apply Scale (bake scale into the B-rep) | done | CI-U, CI-B |
 | FND-007 | Blender's Object > Apply is followed by the B-rep | done for solids | CI-U, CI-B, GUI-L |
-| FND-008 | Core document model: bodies, construction planes, results, typed errors | partial: planes have no UI and are not saved | CI-U |
+| FND-008 | Core document model: bodies, construction planes, results, typed errors | done: planes have tools and are saved in the .blend | CI-U |
 | FND-009 | History-based sub-shape naming | partial: no tool uses it yet | CI-U |
 | FND-010 | Duplicate / append gives an independent body | done | CI-B, GUI-L (Shift+D) |
 | FND-011 | Third-party license texts in the package | partial: current upstream texts, not matched to bundled builds | CI-U (files exist) |
@@ -63,32 +73,42 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 ## Tools
 | ID | Tool | Phase | Status | Verified |
 |---|---|---|---|---|
+| PLN-001 | Construction plane: world XY | 2 | done | CI-U, CI-B |
+| PLN-002 | Construction plane: world XZ | 2 | done | CI-U, CI-B |
+| PLN-003 | Construction plane: world YZ | 2 | done | CI-U (maths); tool not clicked |
+| PLN-004 | Construction plane: from a flat face | 2 | done | CI-B (selection injected); not clicked |
+| PLN-005 | Construction plane: 3 points | 2 | done | CI-U, CI-B, SIM-L |
+| PLN-006 | Look at the plane (Shift+V) | 2 | partial: result not asserted | SIM-L (key pressed only) |
+| PLN-007 | Plane grid on/off (Shift+G); grid snap follows the plane | 2 | partial: snapping on non-XY planes not asserted | CI-B, SIM-L (switch) |
+| SKT-001 | Line | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-002 | Polyline | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-003 | Rectangle, corner | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-004 | Rectangle, center | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-005 | Rectangle, 3-point | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-006 | Circle, center | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-007 | Circle, 2-point | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-008 | Circle, 3-point | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-009 | Arc, center | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-009B | Arc, 3-point | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-009C | Arc, tangent | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-010 | Ellipse | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-011 | Polygon (inside/around circle) | 2 | done; the around-circle button not clicked | CI-U, CI-B, SIM-L |
+| SKT-012 | Slot | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-013 | Spline, through points | 2 | done | CI-U, CI-B, SIM-L |
+| SKT-014 | Spline, control points | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-001 | Trim | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-002 | Extend (lines, arcs, elliptic arcs) | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-003 | Offset curve | 2 | done; round-corner option not tested | CI-U, CI-B, SIM-L |
+| CRV-004 | Curve fillet (lines and arcs) | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-005 | Curve chamfer | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-006 | Join | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-007 | Explode | 2 | done | CI-U, CI-B, SIM-L |
+| CRV-008 | Construction geometry toggle | 2 | done; dashed drawing not inspected | CI-B |
+| CRV-009 | Spline point editing | 2 | partial: move points only (no add/delete) | CI-U, CI-B, SIM-L |
 | XFM-001 | Move | 1 | done for bodies and curves (not faces/edges) | CI-B, SIM-L |
 | XFM-002 | Rotate | 1 | done for bodies and curves; no point snapping (Ctrl: angle steps) | CI-B, SIM-L |
 | XFM-003 | Scale | 1 | done for bodies and curves; axis scale uses body axes; no point snapping | CI-B, SIM-L |
 | UI-001 | Command search | 1 | done | CI-B, GUI-L |
-| PLN-001 | Construction planes | 2 | todo (core data type only) | - |
-| SKT-001 | Line | 2 | todo | - |
-| SKT-002 | Polyline | 2 | todo | - |
-| SKT-003 | Rectangle, corner | 2 | todo | - |
-| SKT-004 | Rectangle, center | 2 | todo | - |
-| SKT-005 | Rectangle, 3-point | 2 | todo | - |
-| SKT-006 | Circle, center | 2 | todo | - |
-| SKT-007 | Circle, 2-point | 2 | todo | - |
-| SKT-008 | Circle, 3-point | 2 | todo | - |
-| SKT-009 | Arc | 2 | todo | - |
-| SKT-010 | Ellipse | 2 | todo | - |
-| SKT-011 | Polygon | 2 | todo | - |
-| SKT-012 | Slot | 2 | todo | - |
-| SKT-013 | Spline, through points | 2 | todo | - |
-| SKT-014 | Spline, control points | 2 | todo | - |
-| CRV-001 | Trim | 2 | todo | - |
-| CRV-002 | Extend | 2 | todo | - |
-| CRV-003 | Offset curve | 2 | todo | - |
-| CRV-004 | Curve fillet | 2 | todo | - |
-| CRV-005 | Curve chamfer | 2 | todo | - |
-| CRV-006 | Join | 2 | todo | - |
-| CRV-007 | Explode | 2 | todo | - |
 | PRM-001 | Box | 3 (temporary version done) | done | CI-U, CI-B, GUI-L |
 | PRM-002 | Cylinder | 3 (temporary version done) | done | CI-U, CI-B, GUI-L |
 | PRM-003 | Sphere | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |

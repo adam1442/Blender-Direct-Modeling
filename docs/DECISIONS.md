@@ -54,3 +54,11 @@ Apply Scale (or Blender's Apply Scale).
 | 43 | Double-click is also timed by the router | Simulated events carry no `DOUBLE_CLICK`, so tests could not cover it otherwise. |
 | 44 | Axis scale bakes about the chosen pivot in body axes | Same transform rule as before, now pivot-aware and previewed exactly. |
 | 45 | GUI tests use `event_simulate` under Xvfb and stay outside CI | Windows runners have no GPU. |
+| 46 | Sketch curves are ordinary wire bodies at identity transform; the plane is stored as `bdm_plane` | Persistence, undo, transforms and picking already work for bodies. |
+| 47 | Region faces are derived sheet objects, one per plane, rebuilt after each operation from a content signature | They are selectable with the existing face picking and cannot drift from the curves. |
+| 48 | Regions: general fuse with a large planar face, prune dangling edges and bridges | Handles crossings, T joints and nested holes without a hand-written planar graph. |
+| 49 | Trim finds cuts with the general fuse; new segments are built from the original curve | Robust for tangency and overlap; exact geometry is kept and seam splits are not introduced. |
+| 50 | Circle offsets are computed analytically and inward offsets are bounded before calling OCCT | `BRepOffsetAPI_MakeOffset` segfaulted on an oversized inward circle offset. |
+| 51 | Modal previews draw overlay polylines; Blender data changes only on confirm | Cheap on a weak PC, one undo step, and cancel cannot damage geometry. |
+| 52 | Through-point splines get a knot at every passage point | Points can be read back from the B-rep, so no separate copy can go stale. |
+| 53 | Live-dimension logic is bpy-free (`interaction/sketch_state.py`) | It can be unit tested in CI, which cannot drive a window. |

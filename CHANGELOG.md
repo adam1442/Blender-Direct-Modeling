@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: Phase 4
+### Added
+- Construction planes (world, face, 3-point), plane grid and view alignment.
+- Line, polyline, rectangles, circles, arcs, ellipse, polygon, slot and splines with
+  live, editable dimensions; spline point editing.
+- Trim, extend, offset, curve fillet and chamfer, join, explode, construction geometry.
+- Automatic region faces with holes; extrude a region into a solid.
+### Fixed
+- Curves are drawn in a light colour in the mode.
+
 ## 0.1.0 (unreleased)
 ### Added (Phase 3)
 - Hover highlight, box and lasso selection, select-through, double-click chains and loops.

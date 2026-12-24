@@ -4,6 +4,21 @@ Get the zip: GitHub > Actions > latest green **CI** run > artifact `extension` (
 Preferences > Get Extensions > Install from Disk. *Expect:* enabled, no errors.
 Delete the default cube, then 3D View header > **Direct Modeling**.
 
+## Phase 4: sketching and curves
+1. Install the zip from CI, open the 3D View, press Direct Modeling. Press Numpad 7 for top view.
+2. Shift+R, click, move: type 4, Tab, type 3, Enter. A 4 x 3 rectangle with a grey face appears.
+3. C, click inside the rectangle, move, click: the face now has a hole. Ctrl+Z removes circle and hole together.
+4. L, draw a line across the rectangle: two faces. Press 3, click one, E, type 2, Enter: a solid appears.
+5. T, click a line piece past a crossing (it turns red), Enter. Shift+T, click near a short end to extend it.
+6. 4, click the rectangle, Shift+O, move outside, type 0.5, Enter. Then Shift+B, type 0.3, Enter.
+7. 1, click one corner, Alt+B, type 0.3, Enter: only that corner is chamfered.
+8. Shift+S, click 4 points, Enter. Toolbar Curve > Edit Spline, drag a point, Enter.
+9. Alt+J explodes a selected curve; select all pieces, J joins them.
+10. Toolbar Plane > World XZ, draw a circle; Shift+V looks straight at it. Select a flat face of a solid, Plane > From Face, draw on it.
+11. Select a curve, Shift+X: dashed pink, and it no longer bounds a face.
+12. Polyline (Shift+L): Backspace removes a point, C closes, right click finishes, Esc leaves nothing.
+13. Save, close, reopen: curves, faces and the active plane are still there.
+
 ## Phase 3
 Make two boxes: Shift+A > Box, size 2, Enter; move one aside with `G` `X` `4` Enter; add another.
 
