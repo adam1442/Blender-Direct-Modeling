@@ -1,17 +1,16 @@
-# Manual checks (Phase 1)
+# Manual checks (Phase 0)
 
-Needs the zip from a green CI run (artifact) or a release.
+Needs a zip from a green CI run (artifact) or a release.
 
-1. Preferences → Get Extensions → ⌄ → Install from Disk. *Expect:* enabled, no console errors.
-2. 3D View → `N` → **BDM**. *Expect:* five primitives, Body group (greyed out), Mesh Quality.
-3. Add each primitive. *Expect:* smooth curved faces, crisp edges, no dark patches at
-   the sphere poles or cone tip.
-4. Add a Torus; change Tube Radius in the redo panel to 2. *Expect:* a clear error, no object.
-5. `Ctrl+Z` once after adding a body. *Expect:* it disappears. `Ctrl+Shift+Z`: it returns.
-6. `Shift+D` a box, then `Alt+D` another. Select each. *Expect:* three different
-   ids at the bottom of the panel.
-7. Scale a cylinder to (1, 2, 1), press **Apply Scale**. *Expect:* same look, scale 1,1,1.
-   `Ctrl+Z` restores the scale in one step.
-8. Set Mesh Quality = Draft, press **Rebuild Mesh** on a sphere. *Expect:* visibly coarser.
-9. Units = Millimeters, Unit Scale 0.001; add a box with Width `10mm`. *Expect:* X = 10 mm.
-10. Save, restart Blender, reopen. *Expect:* bodies look the same; Rebuild Mesh works.
+1. Preferences → Get Extensions → ⌄ → Install from Disk → pick the zip.
+   *Expect:* "Blender Direct Modeling" enabled, no console errors.
+2. 3D View → `N` → **BDM** tab. *Expect:* "Primitives" with a **Box** button.
+3. Click **Box**. *Expect:* a 2 × 2 × 2 box at the 3D cursor.
+4. In the lower-left redo panel set Width = 5. *Expect:* box updates, still one object.
+5. `Ctrl+Z`. *Expect:* box gone in one step. `Ctrl+Shift+Z`: it returns.
+6. Scene → Units → Millimeters, Unit Scale 0.001. Add a box with Width `10mm`.
+   *Expect:* the N-panel Item tab shows X = 10 mm.
+7. Save, close Blender, reopen. Object Properties → Custom Properties.
+   *Expect:* `bdm_brep` starts with `bdm1:`.
+8. Enter Edit Mode. *Expect:* a triangulated box with 8 vertices.
+9. Disable and re-enable the extension. *Expect:* no errors, one BDM tab.
