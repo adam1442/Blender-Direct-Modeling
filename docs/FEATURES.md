@@ -7,6 +7,27 @@ IDs are permanent. Never renumber them.
 - **CI-U** unit tests, **CI-B** headless Blender tests: GitHub Actions, windows-latest, Blender 5.3.1.
 - **GUI-L** clicked through by an agent in windowed Blender 5.3.1 on **Linux** with software GL.
   Nobody has yet used the UI on Windows with a real GPU.
+- **SIM-L** `scripts/test_gui_linux.sh`: simulated mouse and keyboard input in that same
+  Linux window. Repeatable, but not part of CI.
+
+## Phase 3: selection, snapping, gizmos, transforms
+| ID | Item | Status | Verified |
+|---|---|---|---|
+| SEL-001 | Click and Shift+click: vertex, edge (screen tolerance), face, body (BVH) | done | CI-U, CI-B, SIM-L |
+| SEL-002 | Select-through (Alt+Z) | done | CI-B, SIM-L |
+| SEL-003 / 004 | Select all (A) / deselect (Alt+A) | done | SIM-L (not in CI) |
+| SEL-005 | Hover pre-highlight | done | SIM-L |
+| SEL-006 | Box (drag) and lasso (Ctrl+drag); right to left = crossing | done for BDM bodies (other objects: click or A only) | CI-U, CI-B (box), SIM-L |
+| SEL-007 | Double-click: tangent edge chain, else face loop; smooth face region | done | CI-U, CI-B (loop), SIM-L (loop) |
+| SNP-001 | Snap switch (Shift+Tab, Ctrl inverts), per-kind toggles (Alt+1..7, panel) | done | CI-U, SIM-L (switch only; Ctrl, Alt+1..7 and kind buttons not simulated) |
+| SNP-002 | Endpoint, midpoint, center, intersection, on-edge, on-face, grid, with indicator | done; intersections are true 3D crossings only | CI-U, CI-B, SIM-L (intersection: not simulated) |
+| GIZ-001 | Gizmo framework: axis, plane, ring, arrow | done | CI-U, SIM-L |
+| GIZ-002 | Shift precision, axis locks, typed expressions with units | done | CI-U, SIM-L |
+| FRM-001 | Tool state machine base class, docs/ADDING_TOOLS.md | done | CI-U, SIM-L |
+| XFM-004 | Pivot: median, active, cursor, origin, individual, picked point | done | CI-B (except active, cursor), SIM-L (picked) |
+| ORG-001 | Duplicate (Shift+D), bodies and curves | done | CI-B, SIM-L |
+| ORG-002 | Align bounding boxes (Alt+L) | done; no face-to-face alignment | CI-B, SIM-L |
+| XFM-005 | Move / rotate / scale of sketch curves (wire bodies) | partial: works, but no tool creates curves yet | CI-B |
 
 ## Phase 2 interface
 | ID | Item | Status | Verified |
@@ -42,10 +63,10 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 ## Tools
 | ID | Tool | Phase | Status | Verified |
 |---|---|---|---|---|
-| SEL-001 | Selection modes (vertex, edge, face, solid) | 1 | done (click and Shift+click; no box select or hover highlight) | CI-U, CI-B, GUI-L |
-| XFM-001 | Move | 1 | done for bodies (not faces/edges) | CI-B, GUI-L |
-| XFM-002 | Rotate | 1 | done for bodies | CI-B, GUI-L |
-| XFM-003 | Scale | 1 | done for bodies; axis scale uses body axes | CI-B, GUI-L |
+| SEL-001 | Selection modes (vertex, edge, face, solid) | 1 | done (see Phase 3 above) | CI-U, CI-B, SIM-L |
+| XFM-001 | Move | 1 | done for bodies and curves (not faces/edges) | CI-B, SIM-L |
+| XFM-002 | Rotate | 1 | done for bodies and curves; no point snapping (Ctrl: angle steps) | CI-B, SIM-L |
+| XFM-003 | Scale | 1 | done for bodies and curves; axis scale uses body axes; no point snapping | CI-B, SIM-L |
 | UI-001 | Command search | 1 | done | CI-B, GUI-L |
 | PLN-001 | Construction planes | 2 | todo (core data type only) | - |
 | SKT-001 | Line | 2 | todo | - |
@@ -101,8 +122,8 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 | PAT-002 | Linear array | 7 | todo | - |
 | PAT-003 | Radial array | 7 | todo | - |
 | PAT-004 | Curve array | 7 | todo | - |
-| ORG-001 | Duplicate | 7 | todo | - |
-| ORG-002 | Align | 7 | todo | - |
+| ORG-001 | Duplicate | 7 | done | CI-B, SIM-L |
+| ORG-002 | Align | 7 | done (bounding boxes) | CI-B, SIM-L |
 | ORG-003 | Groups / outliner | 7 | todo | - |
 | ORG-004 | Isolate | 7 | todo | - |
 | ORG-005 | Hide | 7 | todo | - |

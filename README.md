@@ -4,16 +4,17 @@ A direct-modeling extension for **Blender 5.3, Windows x64**, built on the
 OpenCASCADE kernel: the exact B-rep is the model and the Blender mesh is only
 its display.
 
-**Status: Phase 1 (geometry core, mesh bridge, persistence).** Temporary panel with Box,
-Cylinder, Sphere, Cone and Torus. No direct-modeling tools yet.
-See [docs/FEATURES.md](docs/FEATURES.md).
+**Status: Phase 3.** Direct Modeling mode with its own interface, selection (click, box,
+lasso, chains), snapping, gizmo transforms, primitives, extrude, booleans, fillet/chamfer,
+offset and delete face. No sketch tools or STEP exchange yet.
+See [docs/FEATURES.md](docs/FEATURES.md) and [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Install
 1. Get `Blender-Direct-Modeling-<version>-windows-x64.zip`. No release exists yet, so use the
    `extension` artifact of a green CI run; later releases will appear under
    [Releases](https://github.com/adam1442/Blender-Direct-Modeling/releases).
 2. Blender → Edit → Preferences → Get Extensions → ⌄ menu → Install from Disk.
-3. In the 3D View press `N` and open the **BDM** tab.
+3. Click **Direct Modeling** in the 3D View header.
 
 ## Develop
 ```

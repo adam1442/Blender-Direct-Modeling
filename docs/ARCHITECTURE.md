@@ -8,10 +8,10 @@ interaction ─┘     (bpy)     (no bpy)
 
 | Layer | Contents |
 |---|---|
-| `core/` | `document` (bodies, planes, results), `errors`, `serialize`, `topology`, `naming`, `primitives`, `ops`, `transform`, `measure`, `tessellate`, `cache`, `ocp` |
+| `core/` | `document` (bodies, planes, results), `errors`, `expression`, `chains`, `snap_points`, `serialize`, `topology`, `naming`, `primitives`, `ops`, `transform`, `measure`, `tessellate`, `cache`, `ocp` |
 | `bridge/` | `document` (object storage, mesh cache, id attributes), `sync` (load, undo, redo, duplicate) |
 | `tools/` | `registry` (the only tool list) and one module per tool family |
-| `interaction/` | `mode` (enter/restore), `router`, `modal` (tool base), `picking`, `numeric`, `keymap`, `state` |
+| `interaction/` | `mode` (enter/restore), `router` (click, box, lasso, hover, keys), `modal` (tool base), `scene_cache`, `picking`, `snapping`; pure: `pick_math`, `snap_math`, `gizmo_math`, `tool_state`, `numeric`, `keymap`, `state` |
 | `ui/` | `layout` (pure), `draw` (gpu/blf), `panel`, generated `icons_data` |
 
 ## Invariants
@@ -32,11 +32,7 @@ B-rep coordinates are object-local Blender units; `world = matrix_world @ local`
 - Shear from parenting and delta transforms is not handled.
 
 ## Adding a tool
-1. Kernel function in `core/`, with unit tests.
-2. `tools/<name>.py`: a `ShapeTool`/`ModalTool` operator, `CLASSES` and `TOOL` (or `TOOLS`); add an icon in `scripts/make_icons.py`.
-3. Add the name to `tools.MODULES`. Toolbar, keys, search and panel follow.
-   Do not name attributes after `bpy.types.Operator` properties (e.g. `options`).
-4. Extend `tests/blender/` and `docs/FEATURES.md`.
+See [ADDING_TOOLS.md](ADDING_TOOLS.md).
 
 ## Phase 1 data flow
 `core` shape → `serialize` (truth, `obj["bdm_brep"]`) → `tessellate` (cached by hash +

@@ -42,3 +42,15 @@ B-rep coordinates are object-local Blender units; `world = matrix_world @ local`
 Location, rotation and uniform scale stay on the object. Kernel operations convert world
 lengths with `transform.local_length`, which refuses non-uniform scale until the user runs
 Apply Scale (or Blender's Apply Scale).
+| 34 | Picking uses our own per-body `BVHTree` and numpy projection, cached by B-rep hash | Local coordinates survive transforms; `scene.ray_cast` cannot do edge or vertex tolerance. |
+| 35 | Occlusion tolerance scales with body size, not ray length | Orthographic rays start far away; a length-based tolerance let hidden faces through. |
+| 36 | Box/lasso: left to right = fully inside, right to left = touching | Common CAD convention; one gesture for both. |
+| 37 | Point snaps come from the exact B-rep; edge and face snaps are found on the mesh, then projected exactly | Precise results without ray casting the kernel on every mouse move. |
+| 38 | In transforms, grid snapping rounds the base point along the free axes | Casting onto the ground plane pinned every Z drag to 0. Grid steps are 1-2-5. |
+| 39 | Transforms are gizmo-first in the mode (nothing moves until a handle, axis key or the tool key again) | A gizmo that chases the cursor cannot be clicked. Plasticity-like; differs from Blender's G. |
+| 40 | Handles are grabbable only while the value does not follow the mouse | Otherwise a confirm click lands on the handle. |
+| 41 | A finished drag stays "live": typing replaces it, the next drag folds it in | Drag roughly, then type the exact value, in one undo step. |
+| 42 | Typed values are parsed by our own dimensional parser, never `eval` | Units and safety: `2*10mm` is 20 mm, `10mm+5` adds default units. |
+| 43 | Double-click is also timed by the router | Simulated events carry no `DOUBLE_CLICK`, so tests could not cover it otherwise. |
+| 44 | Axis scale bakes about the chosen pivot in body axes | Same transform rule as before, now pivot-aware and previewed exactly. |
+| 45 | GUI tests use `event_simulate` under Xvfb and stay outside CI | Windows runners have no GPU. |

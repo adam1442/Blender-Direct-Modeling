@@ -1,6 +1,19 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+### Added (Phase 3)
+- Hover highlight, box and lasso selection, select-through, double-click chains and loops.
+- Snapping (endpoint, midpoint, center, intersection, edge, face, grid) with indicator.
+- Gizmos for Move, Rotate, Scale; arrow on Extrude and Offset; Shift precision.
+- Typed expressions with units. Pivot choices. Duplicate (Shift+D) and Align (Alt+L).
+- Tool state machine; docs/ADDING_TOOLS.md.
+
+### Changed
+- In Direct Modeling, G / R / S show a gizmo first; press the key again to follow the mouse.
+
+### Fixed
+- Hidden elements could be picked in orthographic views (found while testing).
+
 ### Added
 - Direct Modeling mode with full restore, viewport interface and original icons.
 - Selection modes (vertex, edge, face, body); keys 1-4, G/R/S, E, B, O, Q, X, F, Shift+A.
