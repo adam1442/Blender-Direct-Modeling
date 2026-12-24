@@ -4,10 +4,11 @@
 import blf
 import bpy
 import gpu
+from bpy_extras import view3d_utils
 from gpu_extras.batch import batch_for_shader
 
 from ..bridge import document
-from ..interaction import keymap, picking
+from ..interaction import keymap, picking, snap_math
 from ..interaction.mode import session, shows_interface
 from ..interaction.state import ui
 from ..tools import registry
@@ -23,6 +24,10 @@ TEXT = (0.90, 0.93, 0.95, 1.0)
 MUTED = (0.55, 0.61, 0.67, 1.0)
 ERROR = (1.0, 0.52, 0.40, 1.0)
 SELECT = (1.0, 0.66, 0.12, 1.0)
+PRESELECT = (0.45, 0.85, 1.0, 1.0)
+GIZMO = {"X": (0.95, 0.33, 0.36, 1.0), "Y": (0.48, 0.82, 0.33, 1.0),
+         "Z": (0.34, 0.60, 0.98, 1.0), "W": (0.86, 0.89, 0.92, 1.0)}
+HOT = (1.0, 0.86, 0.22, 1.0)
 
 _shaders = {}
 
@@ -163,11 +168,45 @@ def _item(context, tool, active=False):
                        active, tool.description)
 
 
+def _toggled(tool):
+    if "mode" in tool.props:
+        return tool.props["mode"] == ui.selection.mode
+    return {"SEL-002": ui.through, "SNP-001": ui.snap.enabled}.get(tool.id, False)
+
+
+def _outline(points, color, width):
+    _lines([p for a, b in zip(points, points[1:] + points[:1]) for p in (a, b)], color, width)
+
+
+def _indicator(context, region, s):
+    """Snap marker: a different shape per target kind, with its name."""
+    if ui.indicator is None or region.data is None:
+        return
+    kind, point = ui.indicator
+    xy = view3d_utils.location_3d_to_region_2d(region, region.data, point)
+    if xy is None:
+        return
+    x, y, r = xy[0], xy[1], 7.0 * s
+    shapes = {
+        "endpoint": [(-r, -r), (r, -r), (r, r), (-r, r)],
+        "midpoint": [(-r, -r), (r, -r), (0, r)],
+        "center": [(r, 0), (r * .7, r * .7), (0, r), (-r * .7, r * .7), (-r, 0),
+                   (-r * .7, -r * .7), (0, -r), (r * .7, -r * .7)],
+        "intersection": [(-r, -r), (0, 0), (-r, r), (0, 0), (r, r), (0, 0), (r, -r), (0, 0)],
+        "edge": [(-r, -r), (r, r), (-r, r), (r, -r)],
+        "face": [(0, -r), (r, 0), (0, r), (-r, 0)],
+        "grid": [(-r, 0), (r, 0), (0, 0), (0, r), (0, -r), (0, 0)],
+    }
+    _outline([(x + dx, y + dy) for dx, dy in shapes[kind]], HOT, 2.0 * s)
+    _text(snap_math.LABELS[kind], x + r + 4 * s, y - r - 9 * s, 11.0 * s, HOT)
+
+
 def build_layout(context, area, region):
     grouped = registry.grouped()
     hud = ui.hud
     hint = hud.hint if hud else (
-        "Click select  |  Shift+click add  |  1-4 modes  |  G R S transform  |  Shift+A add  |  F search"
+        "Click / drag box / Ctrl+drag lasso  |  Shift adds  |  Double-click chain  |  "
+        "1-4 modes  |  G R S  |  Shift+D copy  |  F search"
     )
     if context.mode != "OBJECT":
         hint = "Switch back to Object Mode to use Direct Modeling tools"
@@ -176,7 +215,7 @@ def build_layout(context, area, region):
         layout.region_insets(area, region),
         groups=[(name, [_item(context, t) for t in grouped[name]])
                 for name in registry.GROUPS if name in grouped],
-        modes=[_item(context, t, t.props["mode"] == ui.selection.mode)
+        modes=[_item(context, t, _toggled(t))
                for t in grouped.get("Select", ())],
         flyout=ui.flyout, rail_scroll=ui.rail_scroll, flyout_scroll=ui.flyout_scroll,
         hover=ui.hover, hud=hud, message=ui.message, hint=hint,
@@ -188,6 +227,11 @@ def draw_overlay():
     area, region = context.area, context.region
     if area is None or not shows_interface(context.window, area, region):
         return
+    s = context.preferences.system.ui_scale
+    gpu.state.blend_set("ALPHA")
+    if len(ui.region_shape) > 2:  # box / lasso: teal = inside only, orange = touching
+        _outline(list(ui.region_shape), SELECT if ui.crossing else ACCENT, 1.5 * s)
+    _indicator(context, region, s)
     result = build_layout(context, area, region)
     session.layout = result
     ui.rail_scroll, ui.flyout_scroll = result.rail_scroll, result.flyout_scroll
@@ -230,16 +274,41 @@ def _highlight(obj, kind, ids):
     return coords
 
 
-def draw_scene():
-    context = bpy.context
-    if not session.active or context.mode != "OBJECT" or ui.hud is not None:
+def _draw_sub(context, obj, kind, ids, color):
+    coords = _highlight(obj, kind, ids)
+    if not coords:
         return
+    scale = context.preferences.system.ui_scale
+    if kind == "face":
+        _draw("TRIS", coords, (*color[:3], 0.38))
+    elif kind == "edge":
+        _lines(coords, color, 4.0 * scale)
+    else:
+        gpu.state.point_size_set(11.0 * scale)
+        _draw("POINTS", coords, color)
+
+
+def _draw_preselect(context):
+    if ui.preselect is None:
+        return
+    wanted, mode, index = ui.preselect
+    obj = picking.body_by_id(context, wanted)
+    if obj is None or mode != ui.selection.mode:
+        return
+    if mode == "BODY":
+        attribute = obj.data.attributes.get(document.ATTR_EDGE)
+        if attribute is not None:
+            ids = [item.value for item in attribute.data if item.value >= 0]
+            _lines(_highlight(obj, "edge", ids), PRESELECT, 2.0 * context.preferences.system.ui_scale)
+    else:
+        _draw_sub(context, obj, mode.lower(), [index], PRESELECT)
+
+
+def _draw_selection(context):
     mode = ui.selection.mode
     if mode == "BODY":
         return
     kind = mode.lower()
-    gpu.state.blend_set("ALPHA")
-    gpu.state.depth_test_set("NONE")
     if kind == "vertex":  # show what can be picked
         gpu.state.point_size_set(5.0)
         for obj in picking.bodies(context):
@@ -250,15 +319,31 @@ def draw_scene():
                 if coords:
                     _draw("POINTS", coords, ACCENT)
     for obj, ids in picking.selected_refs(context, kind):
-        coords = _highlight(obj, kind, ids)
-        if not coords:
-            continue
-        if kind == "face":
-            _draw("TRIS", coords, (*SELECT[:3], 0.38))
-        elif kind == "edge":
-            _lines(coords, SELECT, 4.0 * context.preferences.system.ui_scale)
-        else:
-            gpu.state.point_size_set(11.0)
-            _draw("POINTS", coords, SELECT)
+        _draw_sub(context, obj, kind, ids, SELECT)
+
+
+def _draw_gizmo(context):
+    scale = context.preferences.system.ui_scale
+    for handle in ui.gizmo:
+        hot = handle.id == ui.hot_handle
+        color = HOT if hot else GIZMO[handle.color]
+        if handle.fill:
+            triangles = [p for i in range(1, len(handle.fill) - 1)
+                         for p in (handle.fill[0], handle.fill[i], handle.fill[i + 1])]
+            _draw("TRIS", triangles, (*color[:3], 0.65 if hot else 0.28))
+        segments = [p for line in handle.lines for a, b in zip(line, line[1:]) for p in (a, b)]
+        _lines(segments, color, (4.5 if hot else 2.5) * scale)
+
+
+def draw_scene():
+    context = bpy.context
+    if not session.active or context.mode != "OBJECT":
+        return
+    gpu.state.blend_set("ALPHA")
+    gpu.state.depth_test_set("NONE")
+    if ui.hud is None:  # a running tool previews geometry, so ids are not stable
+        _draw_selection(context)
+        _draw_preselect(context)
+    _draw_gizmo(context)
     gpu.state.point_size_set(1.0)
     gpu.state.blend_set("NONE")

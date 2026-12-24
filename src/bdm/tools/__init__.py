@@ -7,8 +7,8 @@ from . import registry
 
 # Registration order is the toolbar order inside each group.
 MODULES = (
-    "select_modes", "add_box", "add_primitives", "extrude", "boolean", "fillet", "offset",
-    "delete", "body_tools", "move", "rotate", "scale", "view_tools", "system",
+    "select_modes", "select_tools", "add_box", "add_primitives", "extrude", "boolean", "fillet", "offset",
+    "delete", "body_tools", "move", "rotate", "scale", "align", "view_tools", "system",
 )
 
 

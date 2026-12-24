@@ -117,7 +117,7 @@ def build(width, height, scale=1.0, insets=(0, 0, 0, 0), groups=(), modes=(), fl
 
     # Selection mode bar
     bar_h = 34 * s
-    compact = (x1 - x0) < 640 * s
+    compact = (x1 - x0) < 820 * s
     mode_w = (38 if compact else 86) * s
     extra = [("search", "Search", "search", "F", 0), ("exit", "Exit", "exit", "", 0)]
     extra_w = (38 if compact else 78) * s

@@ -38,6 +38,14 @@ class Selection:
     def refs(self):
         return tuple(self._refs)
 
+    def select(self, refs, extend=False):
+        """Box, lasso, chain and select-all: replace, or add with ``extend``."""
+        if not extend:
+            self._refs = []
+        for ref in refs:
+            if ref not in self._refs:
+                self._refs.append(ref)
+
     def pick(self, ref, extend=False):
         """Click behaviour: replace, or toggle with ``extend``. None is empty space."""
         if ref is None:

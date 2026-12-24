@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from OCP.Bnd import Bnd_Box
+from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 
-from .errors import InvalidGeometryError
+from .errors import InvalidGeometryError, InvalidInputError
 from .ocp import static
 
 
@@ -38,3 +40,13 @@ def require_valid(shape, what="The operation"):
     if not is_valid(shape):
         raise InvalidGeometryError(f"{what} produced invalid geometry")
     return shape
+
+
+def bounds(shape):
+    """Exact axis-aligned bounding box as ``(low, high)``."""
+    box = Bnd_Box()
+    static(BRepBndLib, "AddOptimal")(shape, box, False, False)
+    if box.IsVoid():
+        raise InvalidInputError("The shape is empty")
+    low, high = box.CornerMin(), box.CornerMax()
+    return (low.X(), low.Y(), low.Z()), (high.X(), high.Y(), high.Z())

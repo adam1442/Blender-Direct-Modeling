@@ -6,15 +6,18 @@ selection clicks and mode hotkeys over a 3D View) and passes everything else,
 including all viewport navigation, on to Blender.
 """
 
+import time
+
 import bpy
 
 from ..tools import registry
 from ..ui import layout
-from . import keymap, picking
+from . import keymap, pick_math, picking
 from .mode import session, shows_interface, window_region
 from .state import ui
 
 _EDGE_MARGIN = 6  # leave area borders and corners to Blender
+DRAG_PIXELS = 4  # movement that turns a click into a box or lasso
 _WHEEL = {"WHEELUPMOUSE": -1, "WHEELDOWNMOUSE": 1}
 
 
@@ -42,6 +45,7 @@ def launch(context, tool, window=None, area=None):
         return False
     ui.say("")
     ui.flyout = ""
+    ui.preselect = None
     group, name = tool.operator.split(".")
     operator = getattr(getattr(bpy.ops, group), name)
     if window is None:
@@ -81,6 +85,8 @@ class BDM_OT_router(bpy.types.Operator):
     def invoke(self, context, _event):
         self._token = session.token
         self._swallow_release = False
+        self._press = None  # a click, box or lasso in progress
+        self._hover_time, self._hover_cost = 0.0, 0.0
         self._timer = context.window_manager.event_timer_add(0.25, window=context.window)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
@@ -107,12 +113,16 @@ class BDM_OT_router(bpy.types.Operator):
             return {"PASS_THROUGH"}
 
     def _route(self, context, event):
+        if self._press is not None:
+            return self._drag(context, event)
         if event.type == "LEFTMOUSE" and event.value == "RELEASE" and self._swallow_release:
             self._swallow_release = False
             return {"RUNNING_MODAL"}
         window = context.window
         area, region = locate(window, event.mouse_x, event.mouse_y)
         if area is None or area.type != "VIEW_3D" or region is None or region.type != "WINDOW":
+            if event.type == "MOUSEMOVE":
+                self._preselect(context, None)
             if event.type == "MOUSEMOVE" and ui.hover:
                 ui.hover = ""
                 for other in window.screen.areas:
@@ -131,6 +141,10 @@ class BDM_OT_router(bpy.types.Operator):
             if hover != ui.hover:
                 ui.hover = hover
                 area.tag_redraw()
+            if widget is None and not ui.flyout and context.mode == "OBJECT":
+                self._preselect(context, (window, area, region, coord))
+            else:
+                self._preselect(context, None)
             return {"PASS_THROUGH"}
 
         if event.type in _WHEEL:
@@ -173,20 +187,87 @@ class BDM_OT_router(bpy.types.Operator):
         on_gizmo = space.show_gizmo and space.show_gizmo_navigate and layout.in_navigation(
             x, y, region.width, region.height, scale, layout.region_insets(area, region)
         )
-        if event.alt or event.ctrl or event.oskey or on_border or on_gizmo or context.mode != "OBJECT":
+        if event.alt or event.oskey or on_border or on_gizmo or context.mode != "OBJECT":
             return {"PASS_THROUGH"}
-        self._swallow_release = True
         if ui.flyout:
             ui.flyout = ""
+            self._swallow_release = True
+            area.tag_redraw()
         else:
             ui.say("")
+            self._press = {
+                "window": window, "area": area, "region": region, "points": [coord],
+                "lasso": event.ctrl, "extend": event.shift, "dragged": False,
+                "double": event.value == "DOUBLE_CLICK",
+            }
+        return {"RUNNING_MODAL"}
+
+    def _drag(self, context, event):
+        """Between mouse down and up: click, box (drag) or lasso (Ctrl+drag)."""
+        press = self._press
+        region, start = press["region"], press["points"][0]
+        coord = (event.mouse_x - region.x, event.mouse_y - region.y)
+        if event.type == "MOUSEMOVE":
+            limit = DRAG_PIXELS * ui_scale(context)
+            if max(abs(coord[0] - start[0]), abs(coord[1] - start[1])) > limit:
+                press["dragged"] = True
+            if press["dragged"]:
+                if press["lasso"]:
+                    last = press["points"][-1]
+                    if abs(coord[0] - last[0]) + abs(coord[1] - last[1]) >= 3:
+                        press["points"].append(coord)
+                    ui.region_shape = tuple(press["points"])
+                else:
+                    ui.region_shape = pick_math.rectangle(start, coord)
+                ui.crossing = coord[0] < start[0]
+                ui.preselect = None
+                press["area"].tag_redraw()
+            return {"RUNNING_MODAL"}
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            self._press, ui.region_shape = None, ()
+            self._swallow_release = True
+            press["area"].tag_redraw()
+            return {"RUNNING_MODAL"}
+        if event.type != "LEFTMOUSE" or event.value != "RELEASE":
+            return {"RUNNING_MODAL"}
+        polygon, ui.region_shape, self._press = ui.region_shape, (), None
+        scale = ui_scale(context)
+        window, area = press["window"], press["area"]
+        with context.temp_override(window=window, area=area, region=region):
             data = region.data
-            with context.temp_override(window=window, area=area, region=region):
-                picking.pick(bpy.context, region, data, coord, event.shift, scale)
+            if press["dragged"]:
+                if len(polygon) >= 3:
+                    picking.select_region(bpy.context, region, data, polygon, ui.crossing,
+                                          press["extend"])
+            elif press["double"] and ui.selection.mode in ("EDGE", "FACE"):
+                picking.pick_chain(bpy.context, region, data, start, press["extend"], scale)
+            else:
+                picking.pick(bpy.context, region, data, start, press["extend"], scale)
         for other in window.screen.areas:
             if other.type == "VIEW_3D":
                 other.tag_redraw()
         return {"RUNNING_MODAL"}
+
+    def _preselect(self, context, target):
+        """Highlight what a click would select (throttled on slow scenes)."""
+        found, area = None, None
+        if target is not None:
+            if time.monotonic() - self._hover_time < max(0.03, 3.0 * self._hover_cost):
+                return
+            window, area, region, coord = target
+            started = time.monotonic()
+            with context.temp_override(window=window, area=area, region=region):
+                obj, index = picking.under_mouse(
+                    bpy.context, region, region.data, coord, ui_scale(context))
+            if obj is not None and picking.body_id(obj):
+                found = (picking.body_id(obj), ui.selection.mode, index)
+            self._hover_time = time.monotonic()
+            self._hover_cost = self._hover_time - started
+        if found != ui.preselect:
+            ui.preselect = found
+            for other in context.window.screen.areas:
+                if other.type == "VIEW_3D":
+                    other.tag_redraw()
 
     def _key(self, context, event, window, area):
         if event.type == "ESC" and ui.flyout:
@@ -195,7 +276,7 @@ class BDM_OT_router(bpy.types.Operator):
             return {"RUNNING_MODAL"}
         if context.mode != "OBJECT":
             return {"PASS_THROUGH"}
-        if event.type == "TAB" and not (event.ctrl or event.alt):
+        if event.type == "TAB" and not (event.ctrl or event.alt or event.shift):
             ui.say("Edit Mode is off in Direct Modeling: Exit first to edit the mesh", True)
             area.tag_redraw()
             return {"RUNNING_MODAL"}

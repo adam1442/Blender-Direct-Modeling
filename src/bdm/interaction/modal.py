@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Base class of every interactive tool.
+"""Base class of every interactive tool (how to add one: docs/ADDING_TOOLS.md).
 
-Contract: live preview (throttled, coarse), typed values, Enter / LMB / RMB
-confirm, Esc cancel, exactly one undo step, and the stored geometry is only
-written when the whole operation has succeeded. ``execute`` runs the same
-operation from the operator properties, for scripts, redo and tests.
+Contract: live preview (throttled, coarse), typed values with expressions and
+units, Enter / LMB / RMB confirm, Esc cancel, exactly one undo step, and the
+stored geometry is only written when the whole operation has succeeded.
+``execute`` runs the same operation from the operator properties, for scripts,
+redo and tests. The life cycle is ``tool_state.ToolState``; gizmo handles,
+snapping and Shift precision are handled here for every tool.
 """
 
 import math
@@ -16,8 +18,9 @@ from bpy_extras import view3d_utils
 from ..bridge import document
 from ..core import transform
 from ..core.errors import InvalidInputError, KernelError
-from . import numeric
+from . import gizmo_math, numeric, snap_math, snapping, tool_state
 from .state import ToolHud, ui
+from .tool_state import ACTIVE, CANCELLED, CONFIRMED, DRAGGING, FAILED, PICKING
 
 NAVIGATION = {
     "MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "WHEELINMOUSE", "WHEELOUTMOUSE",
@@ -26,6 +29,10 @@ NAVIGATION = {
 }
 _CONFIRM = {"RET", "NUMPAD_ENTER", "SPACE"}
 _running = []  # tools with a live preview
+PRECISION = 0.1  # mouse speed while Shift is held
+GIZMO_PIXELS = 90.0
+_SNAP_KEYS = dict(zip(("ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN"), snap_math.KINDS))
+_MODIFIERS = {"LEFT_CTRL", "RIGHT_CTRL", "LEFT_SHIFT", "RIGHT_SHIFT"}
 
 
 def abort_running():
@@ -33,7 +40,8 @@ def abort_running():
     for tool in list(_running):
         try:
             tool.restore(bpy.context)
-            tool._finish(bpy.context)
+            tool.discard(bpy.context)
+            tool._finish(bpy.context, CANCELLED)
         except (ReferenceError, RuntimeError, AttributeError) as exc:
             print(f"BDM: could not roll back a running tool: {exc}")
     _running.clear()
@@ -45,6 +53,9 @@ class ModalTool:
     value_kind = "LENGTH"  # LENGTH, ANGLE, FACTOR or None
     value_name = "Distance"
     hint = "Drag or type a value  |  Enter / LMB / RMB confirm  |  Esc cancel"
+    follow_mouse = True   # the value follows the mouse without a held button
+    uses_snap = False
+    _ctrl = _shift = False
 
     @classmethod
     def poll(cls, context):
@@ -62,7 +73,26 @@ class ModalTool:
         raise NotImplementedError
 
     def restore(self, context):
+        """Undo the preview."""
+
+    def discard(self, context):
+        """Remove anything ``prepare`` created; called only when not confirmed."""
+
+    def gizmo(self, context):
+        """``[gizmo_math.Handle, ...]`` to show and drag."""
+        return []
+
+    def drag_start(self, context, handle):
+        self._start = self._mouse
+
+    def drag_end(self, context):
         pass
+
+    def point_picked(self, context, point):
+        """A point chosen after ``begin_pick``."""
+
+    def snap_exclude(self):
+        return ()
 
     def value_from_mouse(self, context, mouse):
         return (mouse[0] - self._start[0]) * self._world_per_pixel
@@ -82,13 +112,37 @@ class ModalTool:
     def extra_fields(self):
         return ()
 
+    # --- services for tools ---------------------------------------------
+    def begin_pick(self, context):
+        self._state.to(PICKING)
+        ui.say("Click the point to use (Esc: back)")
+
+    def snap(self, context, force=False):
+        """Target under the mouse as ``(kind, point)``; shows the indicator."""
+        kinds = ui.snap.active(self._ctrl)
+        if force and not kinds:
+            kinds = set(ui.snap.kinds)
+        found = None
+        if kinds and context.region_data is not None:
+            found = snapping.find(
+                context, context.region, context.region_data, self._raw, kinds,
+                self.snap_exclude(), ui.through, context.preferences.system.ui_scale,
+            )
+        ui.indicator = found
+        return found
+
+    def gizmo_size(self, context):
+        return (self._pixel_size(context, self._pivot) * GIZMO_PIXELS
+                * context.preferences.system.ui_scale)
+
     # --- shared behaviour -----------------------------------------------
     def execute(self, context):
         try:
             self.prepare(context)
-            self.apply(context, self.value)
+            self.apply(context, getattr(self, "value", 0.0))
         except KernelError as exc:
             self.restore(context)
+            self.discard(context)
             self.report({"ERROR"}, str(exc))
             ui.say(str(exc), True)
             return {"CANCELLED"}
@@ -98,13 +152,15 @@ class ModalTool:
         if bpy.app.background or context.area is None or context.area.type != "VIEW_3D":
             return self.execute(context)
         self._typed = numeric.NumericInput()
-        self._start = self._mouse = (event.mouse_region_x, event.mouse_region_y)
+        self._start = self._mouse = self._raw = (event.mouse_region_x, event.mouse_region_y)
+        self._state = tool_state.ToolState()
         self._pivot = None
         self._world_per_pixel = 0.01
         try:
             self.prepare(context)
         except KernelError as exc:
             self.restore(context)
+            self.discard(context)
             self.report({"WARNING"}, str(exc))
             ui.say(str(exc), True)
             return {"CANCELLED"}
@@ -112,15 +168,18 @@ class ModalTool:
         self._current = self.default_value()
         self._dirty, self._last, self._cost = True, 0.0, 0.0
         self._problem = ""
+        ui.preselect, ui.indicator, ui.hot_handle = None, None, ""
         try:
+            self._update_gizmo(context)
             self._update_hud(context)
         except Exception:
-            ui.hud = None
+            ui.hud, ui.gizmo = None, ()
             self.restore(context)
+            self.discard(context)
             raise
         self._timer = context.window_manager.event_timer_add(0.05, window=context.window)
         context.window_manager.modal_handler_add(self)
-        self._done = False
+        self._state.to(ACTIVE)
         _running.append(self)
         return {"RUNNING_MODAL"}
 
@@ -152,14 +211,26 @@ class ModalTool:
         )
 
     def _typed_value(self, context):
-        if self.value_kind == "LENGTH":
-            units = context.scene.unit_settings
-            unit = numeric.default_unit(units.system, units.length_unit)
-            return self._typed.length(unit, units.scale_length)
-        number = self._typed.number()
-        if number is not None and self.value_kind == "ANGLE":
-            return math.radians(number)
-        return number
+        units = context.scene.unit_settings
+        unit = numeric.default_unit(units.system, units.length_unit)
+        scale = units.scale_length if units.system != "NONE" else 1.0
+        return self._typed.value(self.value_kind, unit, scale)
+
+    def _update_gizmo(self, context):
+        from .mode import session
+
+        ui.gizmo = tuple(self.gizmo(context)) if session.active else ()
+
+    def _handle_at(self, context, mouse):
+        region, data = context.region, context.region_data
+        if not ui.gizmo or region is None or data is None:
+            return None
+
+        def project(point):
+            return view3d_utils.location_3d_to_region_2d(region, data, point)
+
+        return gizmo_math.hit(ui.gizmo, project, mouse,
+                              gizmo_math.TOLERANCE * context.preferences.system.ui_scale)
 
     def _update_hud(self, context):
         fields = []
@@ -186,6 +257,7 @@ class ModalTool:
         self._dirty = False
         try:
             self.preview(context, self._current)
+            self._update_gizmo(context)
             self._problem = ""
         except KernelError as exc:
             self.restore(context)
@@ -194,12 +266,13 @@ class ModalTool:
         self._cost = self._last - started
         self._update_hud(context)
 
-    def _finish(self, context):
-        self._done = True
+    def _finish(self, context, outcome):
+        self._state.to(outcome)
         if self in _running:
             _running.remove(self)
         context.window_manager.event_timer_remove(self._timer)
         ui.hud = None
+        ui.gizmo, ui.indicator, ui.hot_handle = (), None, ""
         if context.area:
             context.area.header_text_set(None)
             context.area.tag_redraw()
@@ -207,32 +280,36 @@ class ModalTool:
     def cancel(self, context):  # window closed or file loaded while running
         try:
             self.restore(context)
+            self.discard(context)
         finally:
-            self._finish(context)
+            self._finish(context, CANCELLED)
 
     def _confirm(self, context):
         if self._typed:
             typed = self._typed_value(context)
             if typed is None:
-                ui.say("The typed value is not a number", True)
+                ui.say(f"'{self._typed.text}' is not a valid value", True)
                 return {"RUNNING_MODAL"}
             self._current = typed
         try:
             self.apply(context, self._current)
         except KernelError as exc:
             self.restore(context)
-            self._finish(context)
+            self.discard(context)
+            self._finish(context, FAILED)
             self.report({"ERROR"}, str(exc))
             ui.say(str(exc), True)
             return {"CANCELLED"}
-        self.value = self._current
-        self._finish(context)
+        if self.value_kind:
+            self.value = self._current
+        self._finish(context, CONFIRMED)
         ui.say(f"{self.bl_label} done")
         return {"FINISHED"}
 
     def _abort(self, context):
         self.restore(context)
-        self._finish(context)
+        self.discard(context)
+        self._finish(context, CANCELLED)
         ui.say(f"{self.bl_label} cancelled")
         return {"CANCELLED"}
 
@@ -249,7 +326,7 @@ class ModalTool:
 
     def _handle(self, context, event):
         kind = event.type
-        if self._done:  # rolled back from outside
+        if not self._state.running:  # rolled back from outside
             return {"CANCELLED"}
         if kind == "TIMER":
             self._refresh(context)
@@ -258,23 +335,85 @@ class ModalTool:
                                   and not event.unicode):
             return {"PASS_THROUGH"}
         if kind == "MOUSEMOVE":
-            self._mouse = (event.mouse_region_x, event.mouse_region_y)
-            if not self._typed and self.value_kind:
-                self._current = self.value_from_mouse(context, self._mouse)
-                self._dirty = True
-                self._refresh(context)
-            widget = self._widget(event)
-            ui.hover = widget.id if widget else ""
-            context.area.tag_redraw()
+            return self._mouse_move(context, event)
+        if kind in _MODIFIERS:  # Ctrl inverts snapping even without mouse motion
+            self._shift, self._ctrl = event.shift, event.ctrl
+            self._follow(context)
             return {"RUNNING_MODAL"}
+        if kind == "LEFTMOUSE" and event.value == "RELEASE" and self._state == DRAGGING:
+            self._state.to(ACTIVE)
+            self.drag_end(context)
+            ui.indicator = None
+            self._changed(context)
+            return {"RUNNING_MODAL"}
+        if kind == "LEFTMOUSE" and event.value in {"PRESS", "DOUBLE_CLICK"}:
+            return self._press(context, event)
         if event.value != "PRESS":
             return {"RUNNING_MODAL"}
-        if kind == "LEFTMOUSE":
-            if event.alt:
-                return {"PASS_THROUGH"}
-            widget = self._widget(event)
-            if widget is None:
-                return self._confirm(context)
+        if kind == "ESC" and self._state == PICKING:
+            self._state.to(ACTIVE)
+            ui.indicator = None
+            return {"RUNNING_MODAL"}
+        if kind == "RIGHTMOUSE" or kind in _CONFIRM:
+            return self._confirm(context)
+        if kind == "ESC":
+            return self._abort(context)
+        self._shift, self._ctrl = event.shift, event.ctrl
+        if kind == "TAB" and event.shift:
+            ui.snap.enabled = not ui.snap.enabled
+            self._follow(context)
+        elif event.alt and kind in _SNAP_KEYS:
+            ui.snap.toggle(_SNAP_KEYS[kind])
+            self._follow(context)
+        elif event.alt and kind == "Z":
+            ui.through = not ui.through
+        elif self._typed and event.unicode.isalpha() and self._typed.type(event.unicode):
+            self._typed_changed(context)  # unit letters win over tool keys
+            return {"RUNNING_MODAL"}
+        elif self.key(context, event):
+            pass
+        elif kind == "BACK_SPACE":
+            self._typed.backspace()
+            self._typed_changed(context)
+            return {"RUNNING_MODAL"}
+        elif self.value_kind and self._typed.type(event.unicode):
+            self._typed_changed(context)
+            return {"RUNNING_MODAL"}
+        self._changed(context)
+        return {"RUNNING_MODAL"}
+
+    def _mouse_move(self, context, event):
+        raw = (event.mouse_region_x, event.mouse_region_y)
+        factor = PRECISION if event.shift else 1.0
+        self._mouse = tuple(m + (new - old) * factor
+                            for m, new, old in zip(self._mouse, raw, self._raw))
+        self._raw = raw
+        self._shift, self._ctrl = event.shift, event.ctrl
+        if self._state == PICKING:
+            self.snap(context, force=True)
+        else:
+            self._follow(context)
+            if self._state == ACTIVE:
+                handle = self._handle_at(context, raw)
+                ui.hot_handle = handle.id if handle else ""
+        widget = self._widget(event)
+        ui.hover = widget.id if widget else ""
+        context.area.tag_redraw()
+        return {"RUNNING_MODAL"}
+
+    def _follow(self, context):
+        dragging = self._state == DRAGGING
+        if not self._typed and self.value_kind and (
+                dragging or (self.follow_mouse and self._state == ACTIVE)):
+            self._current = self.value_from_mouse(context, self._mouse)
+            self._dirty = True
+            self._refresh(context)
+
+    def _press(self, context, event):
+        if event.alt:
+            return {"PASS_THROUGH"}
+        widget = self._widget(event)
+        if widget is not None:
             if widget.id == "confirm":
                 return self._confirm(context)
             if widget.id == "cancel":
@@ -283,18 +422,24 @@ class ModalTool:
                 self.hud_option(context, widget.id[4:])
                 self._changed(context)
             return {"RUNNING_MODAL"}
-        if kind == "RIGHTMOUSE" or kind in _CONFIRM:
-            return self._confirm(context)
-        if kind == "ESC":
-            return self._abort(context)
-        if self.key(context, event):
+        self._raw = (event.mouse_region_x, event.mouse_region_y)
+        if self._state == PICKING:
+            found = self.snap(context, force=True)
+            if found:
+                self._state.to(ACTIVE)
+                self.point_picked(context, found[1])
+                ui.indicator = None
+                self._changed(context)
+            return {"RUNNING_MODAL"}
+        handle = self._handle_at(context, self._raw)
+        if handle is not None:
+            self._mouse = self._raw
+            self._state.to(DRAGGING)
+            ui.hot_handle = handle.id
+            self.drag_start(context, handle)
             self._changed(context)
-        elif kind == "BACK_SPACE":
-            self._typed.backspace()
-            self._typed_changed(context)
-        elif self.value_kind and self._typed.type(event.unicode):
-            self._typed_changed(context)
-        return {"RUNNING_MODAL"}
+            return {"RUNNING_MODAL"}
+        return self._confirm(context)
 
     def _widget(self, event):
         from .mode import session, shows_interface
@@ -305,15 +450,24 @@ class ModalTool:
         return session.layout.hit(event.mouse_region_x, event.mouse_region_y)
 
     def _typed_changed(self, context):
-        value = self._typed_value(context) if self._typed else self.value_from_mouse(context, self._mouse)
+        if self._typed:
+            value = self._typed_value(context)
+        elif self.follow_mouse:
+            value = self.value_from_mouse(context, self._mouse)
+        else:
+            value = self.default_value()
         if value is not None:
             self._current = value
         self._changed(context)
 
     def _changed(self, context):
+        if not self._state.running:
+            return
         self._dirty = True
         self._refresh(context, force=True)
+        self._update_gizmo(context)
         self._update_hud(context)
+        context.area.tag_redraw()
 
 
 class ShapeTool(ModalTool):

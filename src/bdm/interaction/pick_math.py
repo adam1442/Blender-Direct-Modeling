@@ -33,3 +33,50 @@ def nearest_segments(p, candidates, radius):
             found.append((distance, t, payload))
     found.sort(key=lambda item: item[0])
     return [(t, payload) for _, t, payload in found]
+
+
+# Box and lasso regions. A region is a polygon of 2D points.
+def rectangle(a, b):
+    x0, x1 = sorted((a[0], b[0]))
+    y0, y1 = sorted((a[1], b[1]))
+    return ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+
+
+def point_in_polygon(p, polygon):
+    x, y = p
+    inside = False
+    for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            inside = not inside
+    return inside
+
+
+def segments_cross(a, b, c, d):
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    return side(c, d, a) * side(c, d, b) < 0 and side(a, b, c) * side(a, b, d) < 0
+
+
+def in_region(polygon, points, segments=(), triangles=(), crossing=False):
+    """Does an element fall in the region?
+
+    ``points`` are screen positions, ``segments`` / ``triangles`` index into
+    them. Window selection (``crossing`` False) needs every point inside;
+    crossing selection needs any overlap.
+    """
+    if not points:
+        return False
+    polygon = tuple(polygon)
+    inside = (point_in_polygon(p, polygon) for p in points)
+    if not crossing:
+        return all(inside)
+    if any(inside):
+        return True
+    sides = list(zip(polygon, polygon[1:] + polygon[:1]))
+    lines = list(segments)
+    for a, b, c in triangles:
+        if point_in_polygon(polygon[0], (points[a], points[b], points[c])):
+            return True  # the region lies entirely inside the element
+        lines += ((a, b), (b, c), (c, a))
+    return any(segments_cross(points[a], points[b], c, d) for a, b in lines for c, d in sides)

@@ -4,6 +4,7 @@
 from dataclasses import dataclass, field
 
 from ..core.selection import Selection
+from .snap_math import Settings as SnapSettings
 
 
 @dataclass
@@ -27,6 +28,14 @@ class UIState:
     message: str = ""
     error: bool = False
     hud: ToolHud = None   # set while a tool is running
+    snap: SnapSettings = field(default_factory=SnapSettings)
+    through: bool = False           # select and snap through geometry
+    preselect: tuple = None         # (body id, kind, sub id or -1) under the mouse
+    region_shape: tuple = ()        # box or lasso being dragged, region pixels
+    crossing: bool = False
+    gizmo: tuple = ()               # handles of the running tool
+    hot_handle: str = ""
+    indicator: tuple = None         # (snap kind, world point)
 
     def say(self, message, error=False):
         self.message, self.error = message, error
