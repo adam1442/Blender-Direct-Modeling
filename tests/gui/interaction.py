@@ -267,6 +267,33 @@ def scenario():
     yield 0.5
     first, second = sorted((o for o in bpy.context.scene.objects), key=lambda o: o.location.x)
 
+    # A base point picked after a drag must not count the drag twice.
+    yield from driver.click(driver.screen((-1.6, 0, 0)))
+    yield from driver.key("G")
+    yield from driver.key("Z")
+    yield from driver.type("1")
+    yield 0.3
+    yield from driver.key("P")
+    yield from driver.click(driver.screen((-0.8, -0.8, 1.8)))
+    yield from driver.key("G")
+    yield from driver.move(driver.screen((0.8, -0.8, 0.8)))
+    yield from driver.key("RET")
+    check(near(first.location, (0.0, 0, 0.0)), f"base point after a drag {tuple(first.location)}")
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.ed.undo()
+    yield 0.5
+    first, second = sorted((o for o in bpy.context.scene.objects), key=lambda o: o.location.x)
+
+    # An unusable value never applies anything.
+    yield from driver.click(driver.screen((-1.6, 0, 0)))
+    yield from driver.key("G")
+    yield from driver.type("1/0")
+    yield from driver.key("RET")
+    check(driver.running == "Move" and ui.error,
+          "Enter on an invalid expression keeps the tool running and says why")
+    yield from driver.key("ESC")
+    check(near(first.location, (-1.6, 0, 0)), "Esc then restores the preview")
+
     # Midpoint and on-face targets.
     yield from driver.click(driver.screen((-1.6, 0, 0)))
     yield from driver.key("G")
@@ -310,6 +337,20 @@ def scenario():
           "axis scale is baked about the pivot")
     check(near(first.location, (-1.6, 0, 0)), "pivot stayed")
 
+    yield from driver.key("S")
+    check(("Axis", "uniform") in ui.hud.fields, "the axis lock is not remembered")
+    yield from driver.key("ESC")
+    yield from driver.key("G")
+    yield from driver.type("2")
+    yield from driver.key("Z")
+    yield from driver.key("RET")
+    check(near(first.location, (-1.6, 0, 2)), f"G 2 Z moves 2 along Z {tuple(first.location)}")
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.ed.undo()
+    yield 0.5
+    first, second = sorted((o for o in bpy.context.scene.objects), key=lambda o: o.location.x)
+    yield from driver.click(driver.screen((-1.6, 0, 0)))
+
     # --- duplicate and align ---------------------------------------------------
     yield from driver.key("D", shift=True)
     check(len(bpy.context.scene.objects) == 3, "Shift+D makes a copy")
@@ -326,6 +367,17 @@ def scenario():
     check(near(copy.location, (-1.6, 3, 0))
           and copy["bdm_body_id"] != first["bdm_body_id"] and copy.data != first.data,
           "independent copy at the typed offset")
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.ed.undo()
+        yield 0.5
+        check(len(bpy.context.scene.objects) == 2, "one undo removes the duplicate")
+        bpy.ops.ed.redo()
+    yield 0.5
+    check(len(bpy.context.scene.objects) == 3, "redo brings it back")
+    first, second = sorted((o for o in bpy.context.scene.objects if o.location.y < 1),
+                           key=lambda o: o.location.x)
+    copy = next(o for o in bpy.context.scene.objects if o.location.y > 1)
+    yield from driver.click(driver.screen((-1.6, 3, 0)))
     yield from driver.click(driver.screen((1.6, 0, 0)), shift=True)
     yield from driver.key("L", alt=True)
     check(driver.running == "Align", "Alt+L starts align")

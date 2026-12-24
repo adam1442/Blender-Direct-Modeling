@@ -17,12 +17,14 @@ from ..core.errors import KernelError
 from . import pick_math, picking, scene_cache, snap_math
 
 _points = LruCache(64)
+_shapes = LruCache(16)
 _crossings = LruCache(64)
 _POINT_KINDS = ("endpoint", "intersection", "midpoint", "center")
 
 
 def _shape(obj):
-    return document.get_shape(obj)
+    """Cached: snapping only queries shapes, and this runs on every mouse move."""
+    return _shapes.get(content_hash(obj[document.PROP_BREP]), lambda: document.get_shape(obj))
 
 
 def _local_points(obj):

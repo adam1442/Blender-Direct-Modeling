@@ -26,6 +26,12 @@ class MoveBase(TransformTool):
         super().prepare(context)
         self._done_offset, self._free = Vector(), Vector()
 
+    def point_picked(self, context, point):
+        super().point_picked(context, point)
+        # The point was picked on the already moved bodies.
+        self._pivot = Vector(point) - self._done_offset
+        self.pivot_point = self._pivot
+
     def default_value(self):
         self._free = Vector()
         return 0.0
@@ -159,7 +165,8 @@ class BDM_OT_move(MoveBase, bpy.types.Operator):
     bl_label = "Move"
     bl_description = "Move selected bodies and curves"
 
-    offset: bpy.props.FloatVectorProperty(name="Offset", subtype="TRANSLATION", size=3)
+    offset: bpy.props.FloatVectorProperty(
+        name="Offset", subtype="TRANSLATION", size=3, options={"SKIP_SAVE"})
     value: bpy.props.FloatProperty(options={"HIDDEN"})
     pivot: pivot_mode_property()
     pivot_point: pivot_point_property()
@@ -171,7 +178,8 @@ class BDM_OT_duplicate(MoveBase, bpy.types.Operator):
     bl_description = "Copy selected bodies and curves, then move the copies"
     allow_zero = True
 
-    offset: bpy.props.FloatVectorProperty(name="Offset", subtype="TRANSLATION", size=3)
+    offset: bpy.props.FloatVectorProperty(
+        name="Offset", subtype="TRANSLATION", size=3, options={"SKIP_SAVE"})
     value: bpy.props.FloatProperty(options={"HIDDEN"})
     pivot: pivot_mode_property()
     pivot_point: pivot_point_property()

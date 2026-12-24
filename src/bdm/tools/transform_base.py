@@ -28,11 +28,12 @@ PIVOTS = (
 
 
 def pivot_mode_property():
-    return bpy.props.EnumProperty(name="Pivot", items=PIVOTS, default="MEDIAN")
+    return bpy.props.EnumProperty(name="Pivot", items=PIVOTS, default="MEDIAN")  # remembered
 
 
 def pivot_point_property():
-    return bpy.props.FloatVectorProperty(name="Pivot Point", subtype="TRANSLATION", size=3)
+    return bpy.props.FloatVectorProperty(
+        name="Pivot Point", subtype="TRANSLATION", size=3, options={"SKIP_SAVE"})
 
 
 def _has_selected_parent(obj, selected):
@@ -73,6 +74,8 @@ class TransformTool(ModalTool):
         self._centers = {obj: center_of(obj) for obj in self.objects}
         self._active = context.view_layer.objects.active
         self._cursor = context.scene.cursor.location.copy()
+        if hasattr(self, "_typed") and self.pivot == "PICKED":
+            self.pivot = "MEDIAN"  # a picked point is only valid for one run
         self._pivot = self.common_pivot()
         self._constraint = ""  # "", "X", "PZ" (plane), "RZ" (ring), "ALL"
         self._live = False     # a finished drag that typing may still replace
@@ -130,8 +133,10 @@ class TransformTool(ModalTool):
     def fold(self):
         """Make the live drag permanent; overridden per tool."""
 
-    def _fold_live(self, context):
-        if self._live or self._typed:
+    def _fold_live(self, context, typed_too=False):
+        """Fold a finished drag. A value typed with no drag yet follows the new
+        constraint instead (``G 2 X``), unless another drag starts."""
+        if self._live or (typed_too and self._typed):
             self.fold_value(context)
         self._live = False
 
@@ -146,7 +151,7 @@ class TransformTool(ModalTool):
         self._start = self._mouse
 
     def drag_start(self, context, handle):
-        self._fold_live(context)
+        self._fold_live(context, typed_too=True)
         self.set_constraint(handle.id)
         self._start = self._mouse
 
@@ -157,7 +162,7 @@ class TransformTool(ModalTool):
         self._constraint = constraint
 
     def point_picked(self, context, point):
-        self._fold_live(context)
+        self._fold_live(context, typed_too=True)
         self.pivot = "PICKED"
         self.pivot_point = point
         self._pivot = Vector(point)
@@ -165,7 +170,7 @@ class TransformTool(ModalTool):
 
     def key(self, context, event):
         if event.type == self.grab_key and not event.shift and not event.alt:
-            self._fold_live(context)
+            self._fold_live(context, typed_too=True)
             self.set_constraint("")
             self.follow_mouse = True
             self._start = self._mouse

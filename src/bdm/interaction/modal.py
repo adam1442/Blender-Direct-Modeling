@@ -114,14 +114,24 @@ class ModalTool:
 
     # --- services for tools ---------------------------------------------
     def begin_pick(self, context):
+        if self.follow_mouse and self.value_kind and not self._typed:
+            # Drop the unfinished mouse offset so the point is picked on still geometry.
+            self.follow_mouse = False
+            self._current = self.default_value()
+            self._dirty = True
+            self._refresh(context, force=True)
         self._state.to(PICKING)
         ui.say("Click the point to use (Esc: back)")
 
     def snap(self, context, force=False):
         """Target under the mouse as ``(kind, point)``; shows the indicator."""
+        from .mode import session
+
         kinds = ui.snap.active(self._ctrl)
         if force and not kinds:
             kinds = set(ui.snap.kinds)
+        elif not session.active:  # no indicator is drawn outside the mode
+            kinds = set()
         found = None
         if kinds and context.region_data is not None:
             found = snapping.find(

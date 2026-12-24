@@ -17,7 +17,7 @@ from . import pick_math, scene_cache
 from .state import ui
 
 RADIUS = 12.0  # pixels at UI scale 1
-_MAX_SAMPLES = 12  # visibility rays per element in box selection
+_MAX_SAMPLES = 6  # visibility rays per element in box selection
 
 
 def bodies(context):

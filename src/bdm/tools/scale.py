@@ -32,7 +32,8 @@ class BDM_OT_scale(TransformTool, bpy.types.Operator):
 
     value: bpy.props.FloatProperty(name="Factor", default=1.0)
     axis: bpy.props.EnumProperty(
-        name="Axis", items=[(a, a.title(), "") for a in ("ALL", "X", "Y", "Z")]
+        name="Axis", items=[(a, a.title(), "") for a in ("ALL", "X", "Y", "Z")],
+        options={"SKIP_SAVE"},
     )
     pivot: pivot_mode_property()
     pivot_point: pivot_point_property()
