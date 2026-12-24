@@ -58,10 +58,10 @@ class ModalTool:
     def default_value(self):
         return self.value
 
-    def options(self):
+    def hud_options(self):
         return ()
 
-    def option(self, context, option_id):
+    def hud_option(self, context, option_id):
         pass
 
     def key(self, context, event):
@@ -100,9 +100,14 @@ class ModalTool:
         self._current = self.default_value()
         self._dirty, self._last, self._cost = True, 0.0, 0.0
         self._problem = ""
+        try:
+            self._update_hud(context)
+        except Exception:
+            ui.hud = None
+            self.restore(context)
+            raise
         self._timer = context.window_manager.event_timer_add(0.05, window=context.window)
         context.window_manager.modal_handler_add(self)
-        self._update_hud(context)
         return {"RUNNING_MODAL"}
 
     def _pixel_size(self, context, pivot):
@@ -149,7 +154,7 @@ class ModalTool:
         fields.extend(self.extra_fields())
         if self._problem:
             fields.append(("Problem", self._problem))
-        ui.hud = ToolHud(self.bl_label, tuple(fields), tuple(self.options()), self.hint)
+        ui.hud = ToolHud(self.bl_label, tuple(fields), tuple(self.hud_options()), self.hint)
         context.area.tag_redraw()
 
     def _refresh(self, context, force=False):
@@ -254,7 +259,7 @@ class ModalTool:
             if widget.id == "cancel":
                 return self._abort(context)
             if widget.id.startswith("opt:"):
-                self.option(context, widget.id[4:])
+                self.hud_option(context, widget.id[4:])
                 self._changed(context)
             return {"RUNNING_MODAL"}
         if kind == "RIGHTMOUSE" or kind in _CONFIRM:

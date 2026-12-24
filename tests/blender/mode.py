@@ -110,6 +110,22 @@ def test_registry():
               f"{tool.id} has an icon")
 
 
+def test_no_shadowed_operator_attributes():
+    """An attribute such as ``options`` on an operator silently loses to Blender's own."""
+    reserved = set(bpy.types.Operator.bl_rna.properties.keys()) - {
+        "bl_idname", "bl_label", "bl_description", "bl_options", "bl_property",
+        "bl_translation_context", "bl_undo_group", "bl_cursor_pending", "name",
+    }
+    for module in load("tools")._modules():
+        for cls in module.CLASSES:
+            own = set()
+            for base in cls.__mro__:
+                if base.__module__.startswith(MODULE):
+                    own.update(vars(base))
+                    own.update(getattr(base, "__annotations__", {}))
+            check(not own & reserved, f"{cls.__name__} shadows nothing {sorted(own & reserved)}")
+
+
 def test_mode_restores_settings():
     window, area = view()
     space = area.spaces.active
@@ -256,6 +272,7 @@ def main():
     if MODULE not in bpy.context.preferences.addons:
         addon_utils.enable(MODULE, default_set=True)
     test_registry()
+    test_no_shadowed_operator_attributes()
     test_mode_restores_settings()
     test_selection_and_primitives()
     test_extrude_offset_fillet_delete()

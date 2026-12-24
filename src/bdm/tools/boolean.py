@@ -86,11 +86,11 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
         if had_preview:
             self._hide(False)
 
-    def options(self):
+    def hud_options(self):
         items = [(o, o.title(), self.operation == o) for o in ops.BOOLEANS]
         return (*items, ("KEEP", "Keep tools", self.keep_tools))
 
-    def option(self, context, option_id):
+    def hud_option(self, context, option_id):
         if option_id == "KEEP":
             self.keep_tools = not self.keep_tools
         else:
@@ -102,7 +102,7 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
             names = list(ops.BOOLEANS)
             self.operation = names[(names.index(self.operation) + 1) % len(names)]
         elif event.type in choices:
-            self.option(context, choices[event.type])
+            self.hud_option(context, choices[event.type])
         else:
             return False
         return True

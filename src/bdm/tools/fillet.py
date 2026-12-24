@@ -52,11 +52,11 @@ class BDM_OT_fillet(ShapeTool, bpy.types.Operator):
             for obj, ids in self.targets
         ]
 
-    def options(self):
+    def hud_options(self):
         return (("FILLET", "Fillet", self.kind == "FILLET"),
                 ("CHAMFER", "Chamfer", self.kind == "CHAMFER"))
 
-    def option(self, context, option_id):
+    def hud_option(self, context, option_id):
         self.kind = option_id
 
     def key(self, context, event):
