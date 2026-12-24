@@ -63,7 +63,6 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 ## Tools
 | ID | Tool | Phase | Status | Verified |
 |---|---|---|---|---|
-| SEL-001 | Selection modes (vertex, edge, face, solid) | 1 | done (see Phase 3 above) | CI-U, CI-B, SIM-L |
 | XFM-001 | Move | 1 | done for bodies and curves (not faces/edges) | CI-B, SIM-L |
 | XFM-002 | Rotate | 1 | done for bodies and curves; no point snapping (Ctrl: angle steps) | CI-B, SIM-L |
 | XFM-003 | Scale | 1 | done for bodies and curves; axis scale uses body axes; no point snapping | CI-B, SIM-L |
@@ -122,8 +121,6 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 | PAT-002 | Linear array | 7 | todo | - |
 | PAT-003 | Radial array | 7 | todo | - |
 | PAT-004 | Curve array | 7 | todo | - |
-| ORG-001 | Duplicate | 7 | done | CI-B, SIM-L |
-| ORG-002 | Align | 7 | done (bounding boxes) | CI-B, SIM-L |
 | ORG-003 | Groups / outliner | 7 | todo | - |
 | ORG-004 | Isolate | 7 | todo | - |
 | ORG-005 | Hide | 7 | todo | - |
