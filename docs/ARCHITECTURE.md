@@ -11,8 +11,8 @@ interaction ─┘     (bpy)     (no bpy)
 | `core/` | `document` (bodies, planes, results), `errors`, `serialize`, `topology`, `naming`, `primitives`, `ops`, `transform`, `measure`, `tessellate`, `cache`, `ocp` |
 | `bridge/` | `document` (object storage, mesh cache, id attributes), `sync` (load, undo, redo, duplicate) |
 | `tools/` | `registry` (the only tool list) and one module per tool family |
-| `interaction/` | `keymap` generated from the registry; picking and snapping later |
-| `ui/` | N-panel toolbar generated from the registry |
+| `interaction/` | `mode` (enter/restore), `router`, `modal` (tool base), `picking`, `numeric`, `keymap`, `state` |
+| `ui/` | `layout` (pure), `draw` (gpu/blf), `panel`, generated `icons_data` |
 
 ## Invariants
 - `core/` never imports bpy (enforced by a unit test).
@@ -33,8 +33,9 @@ B-rep coordinates are object-local Blender units; `world = matrix_world @ local`
 
 ## Adding a tool
 1. Kernel function in `core/`, with unit tests.
-2. `tools/<name>.py` exposing `CLASSES` and `TOOL` (or `TOOLS`).
-3. Add the module to `tools/_modules()`. Toolbar and keymap follow automatically.
+2. `tools/<name>.py`: a `ShapeTool`/`ModalTool` operator, `CLASSES` and `TOOL` (or `TOOLS`); add an icon in `scripts/make_icons.py`.
+3. Add the name to `tools.MODULES`. Toolbar, keys, search and panel follow.
+   Do not name attributes after `bpy.types.Operator` properties (e.g. `options`).
 4. Extend `tests/blender/` and `docs/FEATURES.md`.
 
 ## Phase 1 data flow

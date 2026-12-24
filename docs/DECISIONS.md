@@ -26,6 +26,16 @@
 | 22 | The depsgraph handler looks only at updated objects | Cheaper than scanning on each update, and catches add plus delete in one step (object count unchanged). |
 | 23 | Upstream license texts are kept in `src/bdm/licenses/` | The bundled wheels ship none. |
 | 24 | `scripts/test_local_linux.sh` builds a throw-away linux-x64 package | Fast feedback for agents. The product stays Windows only and CI is the proof. |
+| 25 | The mode is one modal router that passes through all it does not own; no keyconfig is edited | Nothing to restore or corrupt in the user's keymap, and navigation keeps working. |
+| 26 | A timer calls `wm.save_auto_save` while the mode runs | Blender postpones autosave as long as any modal operator runs. |
+| 27 | Each tool is its own modal operator with an equivalent `execute` | Native single undo step, and headless CI can run every operation. |
+| 28 | Live preview writes a DRAFT mesh; the stored B-rep changes only on confirm | Cancel is a rebuild from the truth; load/undo handlers repair a lost preview. |
+| 29 | Layout and hit testing are pure (`ui/layout.py`) | Unit-testable without a GPU. |
+| 30 | Sub-selection is kept in memory, each ref stamped with the body's B-rep hash | Stale ids are ignored; after undo the selection is valid again. |
+| 31 | The host view is tracked by its `SpaceView3D`, not its area | Maximizing swaps area data. |
+| 32 | Only the host view's settings change; theme and preferences are never written | Restore stays small and exact. Snapshot is also stored on the scene for recovery, and saved files get the original settings. |
+| 33 | Axis scale follows body axes and bakes into the B-rep; uniform scale stays on the object | World-axis non-uniform scale of a rotated body is a shear. |
+| 34 | Planarity is tested geometrically | Baked scaling stores flat faces as B-splines. |
 
 ## Transform rule
 B-rep coordinates are object-local Blender units; `world = matrix_world @ local`.

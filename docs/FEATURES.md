@@ -8,6 +8,15 @@ IDs are permanent. Never renumber them.
 - **GUI-L** clicked through by an agent in windowed Blender 5.3.1 on **Linux** with software GL.
   Nobody has yet used the UI on Windows with a real GPU.
 
+## Phase 2 interface
+| ID | Item | Status | Verified |
+|---|---|---|---|
+| UI-002 | Enter / Exit with exact restore (also disable, load, save, maximize) | done | CI-B, GUI-L |
+| UI-003 | Viewport toolbar, flyouts, mode bar, tool panel, status bar | done; wheel scrolling and tooltips covered by layout tests only | CI-U, GUI-L |
+| UI-004 | Mode hotkeys (no keyconfig is edited), Shift+A menu | done | CI-U, CI-B, GUI-L |
+| UI-005 | Original vector icons (`scripts/make_icons.py`) | done | CI-U, GUI-L |
+| UI-006 | Autosave while the mode runs | partial: one forced write observed on Linux | GUI-L |
+
 ## Phases
 The task brief's Phase 1 (geometry core, mesh bridge, persistence) is complete. The phase
 numbers in the tables below are the older roadmap and only give a suggested order:
@@ -33,11 +42,11 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 ## Tools
 | ID | Tool | Phase | Status | Verified |
 |---|---|---|---|---|
-| SEL-001 | Selection modes (vertex, edge, face, solid) | 1 | todo | - |
-| XFM-001 | Move | 1 | todo | - |
-| XFM-002 | Rotate | 1 | todo | - |
-| XFM-003 | Scale | 1 | todo | - |
-| UI-001 | Command search | 1 | todo | - |
+| SEL-001 | Selection modes (vertex, edge, face, solid) | 1 | done (click and Shift+click; no box select or hover highlight) | CI-U, CI-B, GUI-L |
+| XFM-001 | Move | 1 | done for bodies (not faces/edges) | CI-B, GUI-L |
+| XFM-002 | Rotate | 1 | done for bodies | CI-B, GUI-L |
+| XFM-003 | Scale | 1 | done for bodies; axis scale uses body axes | CI-B, GUI-L |
+| UI-001 | Command search | 1 | done | CI-B, GUI-L |
 | PLN-001 | Construction planes | 2 | todo (core data type only) | - |
 | SKT-001 | Line | 2 | todo | - |
 | SKT-002 | Polyline | 2 | todo | - |
@@ -60,28 +69,28 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 | CRV-005 | Curve chamfer | 2 | todo | - |
 | CRV-006 | Join | 2 | todo | - |
 | CRV-007 | Explode | 2 | todo | - |
-| PRM-001 | Box | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B, GUI-L |
-| PRM-002 | Cylinder | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
-| PRM-003 | Sphere | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
-| PRM-004 | Cone | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
-| PRM-005 | Torus | 3 (temporary version done) | partial: panel button + redo popup only; no modal preview, Enter/RMB/Esc or custom icon | CI-U, CI-B |
-| SLD-001 | Extrude | 3 | todo | - |
+| PRM-001 | Box | 3 (temporary version done) | done | CI-U, CI-B, GUI-L |
+| PRM-002 | Cylinder | 3 (temporary version done) | done | CI-U, CI-B, GUI-L |
+| PRM-003 | Sphere | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |
+| PRM-004 | Cone | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |
+| PRM-005 | Torus | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |
+| SLD-001 | Extrude | 3 | partial: flat faces of solids only (no sketch profiles) | CI-U, CI-B, GUI-L |
 | SLD-002 | Push/pull | 3 | todo | - |
 | SLD-003 | Revolve | 3 | todo | - |
-| BOL-001 | Union | 4 | todo | - |
-| BOL-002 | Difference | 4 | todo | - |
-| BOL-003 | Intersect | 4 | todo | - |
+| BOL-001 | Union | 4 | done | CI-U, CI-B; GUI-L preview only |
+| BOL-002 | Difference | 4 | done | CI-U, CI-B, GUI-L |
+| BOL-003 | Intersect | 4 | done | CI-U, CI-B |
 | BOL-004 | Slice | 4 | todo | - |
 | BOL-005 | Cut | 4 | todo | - |
 | BOL-006 | Imprint | 4 | todo | - |
-| MOD-001 | Fillet, constant | 5 | partial: kernel function with history, no UI | CI-U, CI-B |
+| MOD-001 | Fillet, constant | 5 | done (constant radius) | CI-U, CI-B, GUI-L |
 | MOD-002 | Fillet, variable | 5 | todo | - |
-| MOD-003 | Chamfer | 5 | todo | - |
-| MOD-004 | Offset face | 5 | todo | - |
+| MOD-003 | Chamfer | 5 | done (equal distance) | CI-U, CI-B (not clicked) |
+| MOD-004 | Offset face | 5 | done (faces or whole body; complex shapes may be refused) | CI-U, CI-B, GUI-L |
 | MOD-005 | Move face | 5 | todo | - |
 | MOD-006 | Shell | 5 | todo | - |
 | MOD-007 | Thicken | 5 | todo | - |
-| MOD-008 | Delete face with healing | 5 | todo | - |
+| MOD-008 | Delete face with healing | 5 | done (X key; also deletes bodies) | CI-U, CI-B; GUI-L body delete only |
 | MOD-009 | Draft | 5 | todo | - |
 | SRF-001 | Sweep | 6 | todo | - |
 | SRF-002 | Pipe | 6 | todo | - |

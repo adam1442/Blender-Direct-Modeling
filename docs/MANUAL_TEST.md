@@ -1,16 +1,24 @@
-# Manual checks (Phase 1, Windows)
+# Manual checks (Phase 2, Windows)
 
-Get the zip: GitHub → Actions → latest green **CI** run → artifact `extension`
-(unzip once; the inner file is the extension zip).
+Get the zip: GitHub > Actions > latest green **CI** run > artifact `extension` (unzip once).
+Preferences > Get Extensions > Install from Disk. *Expect:* enabled, no errors.
 
-1. Preferences → Get Extensions → ⌄ → Install from Disk → the zip. *Expect:* enabled, no errors.
-2. 3D View, `N`, **BDM** tab. *Expect:* Box, Cylinder, Sphere, Cone, Torus, Rebuild Mesh, Apply Scale, Mesh Quality.
-3. Click each primitive (move the 3D cursor between clicks). *Expect:* smooth curved faces, sharp edges, no dark patches.
-4. Click **Box**, press `F9`, set Width = 5. *Expect:* the box updates.
-5. `Ctrl+Z`, then `Ctrl+Shift+Z`. *Expect:* the box disappears and returns in one step each.
-6. `S`, `Z`, `3`, `Enter`, then `Ctrl+A` → Scale. *Expect:* shape unchanged on screen; click **Rebuild Mesh**: it stays stretched.
-7. `Shift+D`, move, confirm. Select each copy. *Expect:* different "Solid xxxxxxxx" codes in the panel.
-8. Tab into Edit Mode, move one vertex, Tab out. *Expect:* warning "Mesh edited"; **Rebuild Mesh** restores the box.
-9. Set Mesh Quality = Fine, select a sphere, **Rebuild Mesh**. *Expect:* visibly smoother outline.
-10. Save, close Blender, reopen. Select bodies and **Rebuild Mesh**. *Expect:* nothing moves or changes.
-11. Scene → Units → Millimeters, add a Box. *Expect:* dimensions shown in mm.
+1. 3D View header > **Direct Modeling**. *Expect:* own toolbar left, mode bar top, status bar bottom; Blender's toolbar hidden.
+2. Select the default cube, press `X`. It is deleted (it is not a BDM body; that is fine).
+3. Solid > Box. Move the mouse, type `2`, press Enter. *Expect:* live preview, a 2 m box.
+4. `3`, click the top face, `E`, drag, type `1`, Enter. *Expect:* box 1 m taller. `Ctrl+Z` once reverts; `Ctrl+Shift+Z` redoes.
+5. `2`, click an edge, `B`, type `0.3`, right-click. `C` while active switches to chamfer.
+6. `3`, click the rounded face, `X`. *Expect:* face removed, sharp edge back.
+7. `3`, click a face, `O`, drag, `Esc`. *Expect:* nothing changes.
+8. Shift+A > Cylinder, set radius `0.5`. `4`, `G`, `Z`, `1.5`, Enter.
+9. Click the cylinder, Shift+click the box (box last), `Q`, try `U` `I` `D`, Enter. *Expect:* hole; one `Ctrl+Z` brings both back.
+10. `G` `X` `2` Enter; `R` `Z` `45` Enter; `S` `X` `2` Enter.
+11. `F`, type `sph`, Enter. Orbit, pan and zoom as usual in and out of tools.
+12. Hover toolbar buttons (tooltips with hotkeys); shrink the window or raise Resolution Scale, scroll the toolbar with the wheel.
+13. Ctrl+Space (maximize), switch workspace. *Expect:* the toolbar follows.
+14. **Exit**. *Expect:* toolbar, tool settings, gizmo, overlay text and workspace as before; `G` is Blender's Move again.
+15. Enter, save, reopen the file. *Expect:* normal Blender layout.
+16. Enter, then disable the add-on. *Expect:* normal layout, no crash.
+17. Set Auto Save to 1 minute, stay in the mode 2 minutes. *Expect:* a new `*_autosave.blend` in the temp folder.
+
+Please report GPU drawing glitches, wrong DPI scaling and slow previews.

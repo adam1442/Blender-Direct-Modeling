@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0 (unreleased)
+### Added
+- Direct Modeling mode with full restore, viewport interface and original icons.
+- Selection modes (vertex, edge, face, body); keys 1-4, G/R/S, E, B, O, Q, X, F, Shift+A.
+- Modal tools with live preview and typed values: primitives, Extrude, Boolean,
+  Fillet/Chamfer, Offset, Delete (with face healing), Move, Rotate, Scale.
+- Autosave fallback while the mode is running.
+
 ## [Unreleased] - 0.0.1
 ### Added (Phase 1, verified by Windows CI)
 - Immutable document model, construction planes and typed errors.
