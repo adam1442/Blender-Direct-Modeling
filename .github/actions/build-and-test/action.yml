@@ -68,7 +68,7 @@ runs:
         if ($LASTEXITCODE -ne 0) { throw "Zip validation failed" }
         "zip=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-    - name: Install into a clean profile and run the smoke test
+    - name: Install into a clean profile and run the Blender tests
       shell: pwsh
       env:
         BLENDER: ${{ steps.blender.outputs.exe }}
@@ -80,3 +80,7 @@ runs:
         if ($LASTEXITCODE -ne 0) { throw "Install failed" }
         & $env:BLENDER --background --python-exit-code 1 --python tests/blender/smoke.py
         if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
+        & $env:BLENDER --background --python-exit-code 1 --python tests/blender/persistence.py
+        if ($LASTEXITCODE -ne 0) { throw "Persistence test failed" }
+        & $env:BLENDER --background --python-exit-code 1 --python tests/blender/native_tools.py
+        if ($LASTEXITCODE -ne 0) { throw "Native tools test failed" }
