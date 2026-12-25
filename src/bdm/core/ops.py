@@ -5,7 +5,6 @@ import math
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAlgoAPI import (
-    BRepAlgoAPI_Common,
     BRepAlgoAPI_Cut,
     BRepAlgoAPI_Defeaturing,
     BRepAlgoAPI_Fuse,
@@ -272,36 +271,6 @@ def delete_faces(shape, face_ids):
     return result
 
 
-BOOLEANS = ("UNION", "DIFFERENCE", "INTERSECT")
-
-
-def boolean(operation, target, tools):
-    """Combine ``target`` with every shape in ``tools`` (all in one frame)."""
-    if operation not in BOOLEANS:
-        raise InvalidInputError(f"Unknown boolean operation: {operation}")
-    if not tools:
-        raise InvalidInputError("Select at least two solid bodies")
-    label = operation.title()
-    for shape in (target, *tools):
-        if _solids(shape) == 0:
-            raise InvalidInputError(f"{label} needs solid bodies")
-
-    def build():
-        if operation == "UNION":
-            return _unify(_boolean(BRepAlgoAPI_Fuse(), [target], tools, label))
-        if operation == "DIFFERENCE":
-            return _unify(_boolean(BRepAlgoAPI_Cut(), [target], tools, label))
-        result = target
-        for tool in tools:
-            result = _boolean(BRepAlgoAPI_Common(), [result], [tool], label)
-        return _unify(result)
-
-    result = _guard(label, build)
-    if _solids(result) == 0:
-        raise OperationFailedError(f"{label} leaves nothing (do the bodies overlap?)")
-    return _tidy(result, label)
-
-
 def face_edges(shape, face_ids):
     """Ids of all edges bounding the given faces."""
     topology = Topology(shape)
@@ -313,3 +282,7 @@ def face_edges(shape, face_ids):
         if not static(BRep_Tool, "Degenerated")(as_edge(edge))
     }
     return sorted(found)
+
+
+# Booleans live in booleans.py; re-exported for callers of ``ops``.
+from .booleans import BOOLEANS, boolean  # noqa: E402,F401
