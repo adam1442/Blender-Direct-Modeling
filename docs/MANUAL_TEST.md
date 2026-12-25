@@ -7,6 +7,7 @@ Delete the default cube, then 3D View header > **Direct Modeling**.
 ## Phase 5: solids and booleans
 Start from an empty scene in Direct Modeling, top view (Numpad 7). Ctrl+Z after any step
 must undo it in one go.
+0. Install, close Blender, start it again: the add-on is still enabled and Window > Toggle System Console shows no `DLL load failed`.
 1. Toolbar Solid > Box: click, click the opposite corner, type 2, Enter. The box stands on the grid; corners snap.
 2. Orbit. Solid > Cylinder: click the middle of a box **side face**, type 0.3, Enter, type 1, Enter: it sticks out of that face.
 3. Press 3, click the box top, E: move the mouse (live preview), press S a few times (one side / symmetric / two sides), type 1, Tab (to Draft), type 15, Enter. Esc in a new run changes nothing.

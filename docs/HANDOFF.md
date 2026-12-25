@@ -17,6 +17,15 @@ Every Phase 5 task item. Status and proof per tool: FEATURES.md. Code map:
   Screenshots there can lag one frame; `area.tag_redraw()` and wait before judging one.
 - **Never run on Windows with a real GPU.**
 
+## Open issue found in the CI log (predates Phase 5, not fixed)
+On Windows only, `tests/blender/phase3.py` logs `ImportError: DLL load failed while importing
+OCP` from `register()`: it calls `wm.read_factory_settings` and re-enables the add-on in the
+same session. The job stays green because Blender only prints the error. The same line is in
+the Phase 4 run (51677481873). Install, smoke test, normal startups and disable/re-enable
+(`mode.py`) log no error. Cause not confirmed (suspected: wheel DLL directory after the
+reset). Next: reproduce in CI, and make the Blender tests fail on "Exception in module
+register()".
+
 ## Known limits
 - Extrude to body: one target body; it must cover the whole face.
 - Draft needs flat, cylindrical or conical side faces.
