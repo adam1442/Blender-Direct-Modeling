@@ -139,6 +139,41 @@ def scenario():
     check(len(solids()) == 1 and close(volume(box), 8 + 28 / 3),
           f"drafted extrude, previews leave nothing behind ({volume(box):.3f})")
 
+    # --- extrude up to a body picked by click, with every snap kind switched off ----
+    clear()
+    with bpy.context.temp_override(**context):
+        bpy.ops.bdm.add_box(width=2, depth=2, height=2)
+        bpy.context.scene.cursor.location = (0, 0, 4)
+        bpy.ops.bdm.add_box(width=6, depth=6, height=1)
+        bpy.context.scene.cursor.location = (0, 0, 0)
+    source, plate = sorted(solids(), key=lambda o: o.location.z)
+    view((math.pi / 2, 0.0, 0.0))  # front view
+    d.rv3d.view_location = (0, 0, 2)
+    yield 0.6
+    yield from d.key("Z", alt=True)
+    from_top = load("interaction.picking")
+    ui.selection.pick(load("core.selection").Ref(
+        from_top.body_id(source), "face", next(
+            i for i in range(6) if load("core.ops").face_frame(
+                load("bridge.document").get_shape(source), i)[1][2] > 0.9),
+        from_top.stamp(source)))
+    yield from d.key("Z", alt=True)
+    yield from d.key("E", unicode="e")
+    yield from d.key("T", unicode="t")
+    yield from d.click(d.screen((2.5, 0, 4)))
+    check(any(label == "Up to" for label, _ in ui.hud.fields), "T then a click picks the body")
+    yield from d.key("RET")
+    check(close(volume(source), 18.0), f"extruded up to the plate ({volume(source):.3f})")
+
+    # --- a sidebar button places the primitive at the cursor -------------------------
+    clear()
+    view((0, 0, 0))
+    yield 0.3
+    sidebar = next(r for r in area.regions if r.type == "UI")
+    with bpy.context.temp_override(window=window, area=area, region=sidebar):
+        bpy.ops.bdm.add_box("INVOKE_DEFAULT")
+    check(len(solids()) == 1 and ui.hud is None, "sidebar Box places at once")
+
     # --- push/pull ------------------------------------------------------------------
     clear()
     with bpy.context.temp_override(**context):

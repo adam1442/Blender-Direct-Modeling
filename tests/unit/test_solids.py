@@ -285,6 +285,24 @@ def test_imprint_line_circle_and_body():
         solids.imprint(box(), [primitives.make_circle(5.0)], (0, 0, 1))
 
 
+def line(a, b):
+    return primitives.make_polyline([a, b])
+
+
+def test_crossing_and_jointly_closing_curves():
+    cross = [line((0.5, -3, 0), (0.5, 3, 0)), line((-3, 0.25, 0), (3, 0.25, 0))]
+    result = solids.imprint(box(), cross, (0, 0, 1))
+    close(result, 8.0)
+    assert Topology(result).face_count == 12  # top and bottom in four; sides are edge-on
+    assert volumes(solids.cut_curves(box(), cross, (0, 0, 1))) == [0.75, 1.25, 2.25, 3.75]
+    # Four separate lines that only together form a loop.
+    square_ = [line((-0.5, -0.5, 0), (0.5, -0.5, 0)), line((0.5, -0.5, 0), (0.5, 0.5, 0)),
+               line((0.5, 0.5, 0), (-0.5, 0.5, 0)), line((-0.5, 0.5, 0), (-0.5, -0.5, 0))]
+    result = solids.imprint(box(), square_[:2], (0, 0, 1), groups=[(square_[2:], (0, 0, 1))])
+    assert Topology(result).face_count == 8
+    assert volumes(solids.cut_curves(box(), square_, (0, 0, 1))) == [2.0, 6.0]
+
+
 def test_imprint_body_with_coplanar_faces():
     result = solids.imprint(box(), other=box(at=(1.0, 0.0, 0.0)))
     close(result, 8.0)

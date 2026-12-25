@@ -138,6 +138,7 @@ class Change(NamedTuple):
     shape: object
     name: str = ""
     matrix: object = None  # world matrix of a new body
+    source: object = None  # body whose materials a new piece takes
 
 
 def _remove(obj):
@@ -176,7 +177,10 @@ class ChangeTool(ShapeTool):
         self._touched = updated
         for change in changes:
             if change.target is None:
-                temp = document.create_object(context, change.shape, "BDM Preview")
+                # Draft mesh only, without a B-rep: it can never count as a body.
+                temp = bpy.data.objects.new("BDM Preview", bpy.data.meshes.new("BDM Preview"))
+                document.preview_mesh(temp, change.shape)
+                context.collection.objects.link(temp)
                 temp.matrix_world = change.matrix.copy() if change.matrix else Matrix.Identity(4)
                 self._temps.append(temp)
             else:
@@ -224,6 +228,9 @@ class ChangeTool(ShapeTool):
                 continue
             new = document.create_object(context, change.shape, change.name or self.bl_label)
             new.matrix_world = change.matrix.copy() if change.matrix else Matrix.Identity(4)
+            if change.source is not None:
+                for material in change.source.data.materials:
+                    new.data.materials.append(material)
         updated = [c.target for c in changes if c.target is not None]
         for obj in consumed:
             if obj not in updated:

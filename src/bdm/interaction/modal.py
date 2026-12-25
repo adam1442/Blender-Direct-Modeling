@@ -93,6 +93,10 @@ class ModalTool:
     def point_picked(self, context, point):
         """A point chosen after ``begin_pick``."""
 
+    def needs_snap_point(self):
+        """False if the pick only uses the mouse position (``self._raw``)."""
+        return True
+
     def snap_exclude(self):
         return ()
 
@@ -447,7 +451,9 @@ class ModalTool:
             return {"RUNNING_MODAL"}
         self._raw = (event.mouse_region_x, event.mouse_region_y)
         if self._state == PICKING:
-            found = self.snap(context, force=True)
+            # Picking a body or an edge must not depend on the snap settings.
+            found = self.snap(context, force=True) if self.needs_snap_point() \
+                else (None, None)
             if found:
                 self._state.to(ACTIVE)
                 self.point_picked(context, found[1])

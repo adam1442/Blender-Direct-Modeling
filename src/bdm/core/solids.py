@@ -8,6 +8,7 @@ returns new validated shapes or raises; inputs are never changed.
 import math
 
 from OCP.BRepAlgoAPI import (
+    BRepAlgoAPI_BuilderAlgo,
     BRepAlgoAPI_Common,
     BRepAlgoAPI_Cut,
     BRepAlgoAPI_Fuse,
@@ -27,7 +28,7 @@ from OCP.gp import gp_Ax1, gp_Dir, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 
 from . import curves, ops
-from .booleans import distance, input_problems, run
+from .booleans import distance, input_problems, run, shape_list
 from .errors import InvalidInputError, KernelError, OperationFailedError
 from .measure import bounds, require_valid, volume
 from .ocp import static
@@ -460,30 +461,52 @@ def curve_sheets(shape, wires, normal):
     return sheets
 
 
-def cut_curves(shape, wires, normal):
-    """Cut a solid with curves projected along ``normal``."""
+def cut_curves(shape, wires, normal, groups=()):
+    """Cut a solid with curves projected along ``normal``. ``groups`` adds more
+    ``(wires, normal)`` sets; all cut together, so lines may close each other."""
+    every = [(wires, normal), *groups]
     return _split(
-        shape, _guard("Cut", lambda: curve_sheets(shape, wires, normal)), "Cut",
+        shape, _guard("Cut", lambda: [s for w, n in every for s in curve_sheets(shape, w, n)]),
+        "Cut",
         "The curve does not cut all the way through: close it or extend it past the body")
 
 
-def imprint(shape, wires=(), normal=None, other=None):
+def _split_crossings(edges):
+    """Edges divided wherever they cross each other."""
+    if len(edges) < 2:
+        return edges
+    builder = BRepAlgoAPI_BuilderAlgo()
+    builder.SetArguments(shape_list(edges))
+    builder.SetNonDestructive(True)
+    builder.Build()
+    if not builder.IsDone():
+        raise OperationFailedError("Imprint: the lines could not be intersected")
+    found = []
+    for edge in explore(builder.Shape(), EDGE):
+        if not any(edge.IsSame(e) for e in found):
+            found.append(as_edge(edge))
+    return found
+
+
+def imprint(shape, wires=(), normal=None, other=None, groups=()):
     """Add edges to the faces where curves (projected along ``normal``) or
-    another body cross them. The solid keeps its volume."""
+    another body cross them. ``groups`` adds more ``(wires, normal)`` sets.
+    The solid keeps its volume."""
     before = Topology(shape).face_count
 
     def build():
-        tools = [other] if other is not None else curve_sheets(shape, list(wires), normal)
+        if other is not None:
+            tools = [(other, None)]
+        else:
+            tools = [(sheet, _unit(n)) for w, n in [(wires, normal), *groups]
+                     for sheet in curve_sheets(shape, list(w), n)]
         topology = Topology(shape)
         faces = []
         for index in range(topology.face_count):
             face = topology.face(index)
-            flat = plane_of(face)
-            if other is None and flat and abs(_dot(flat[0], _unit(normal))) < 1e-6:
-                continue  # the face is seen edge-on by the projection
             boundary = curves.compound([e for e in explore(face, EDGE)])
-            faces.append((face, boundary, []))
-        for tool in tools:
+            faces.append((face, plane_of(face), boundary, []))
+        for tool, direction in tools:
             section = BRepAlgoAPI_Section(shape, tool, False)
             section.ComputePCurveOn1(True)
             section.Approximation(True)
@@ -494,13 +517,15 @@ def imprint(shape, wires=(), normal=None, other=None):
                 # Coplanar faces give no ancestor information, so place each
                 # section edge by geometry: inside a face, not on its border.
                 samples = curves.sample(as_edge(edge), 8)
-                probes = [_vertex(samples[len(samples) // 2])] if len(samples) > 2 else [
-                    _vertex(tuple((a + b) / 2 for a, b in zip(samples[0], samples[-1])))]
-                for face, boundary, found in faces:
-                    if all(distance(v, face) < 1e-6 and distance(v, boundary) > 1e-6
-                           for v in probes) and not any(edge.IsSame(e) for e in found):
+                probe = _vertex(samples[len(samples) // 2] if len(samples) > 2 else
+                                tuple((a + b) / 2 for a, b in zip(samples[0], samples[-1])))
+                for face, flat, boundary, found in faces:
+                    if direction and flat and abs(_dot(flat[0], direction)) < 1e-6:
+                        continue  # the face is seen edge-on by the projection
+                    if distance(probe, face) < 1e-6 and distance(probe, boundary) > 1e-6 \
+                            and not any(edge.IsSame(e) for e in found):
                         found.append(as_edge(edge))
-        by_face = [(face, found) for face, _, found in faces if found]
+        by_face = [(face, _split_crossings(found)) for face, _, _, found in faces if found]
         if not by_face:
             raise InvalidInputError("Imprint: the curve or body does not cross any face")
         splitter = BRepFeat_SplitShape(shape)

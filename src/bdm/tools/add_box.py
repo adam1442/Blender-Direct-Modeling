@@ -48,6 +48,12 @@ class PrimitiveTool(ModalTool):
     def _sizes(self):
         return [getattr(self, name) for name in self.dimensions]
 
+    def invoke(self, context, event):
+        # Started from the sidebar there is nothing to click: place at the cursor.
+        if context.region is None or context.region.type != "WINDOW":
+            return self.execute(context)
+        return super().invoke(context, event)
+
     def prepare(self, context):
         self._preview_object = None
         self._selection = (context.view_layer.objects.active, list(context.selected_objects))

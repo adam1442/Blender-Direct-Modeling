@@ -10,8 +10,8 @@ from ..core import solids
 from ..core.errors import InvalidInputError
 from ..interaction import picking, scene_cache
 from ..interaction.state import ui
-from .common import (Change, ChangeTool, FaceDistanceTool, combine_in_world, object_mode,
-                     region, require_faces, shape_in, transformed, world_shape)
+from .common import (Change, ChangeTool, FaceDistanceTool, combine_in_world, is_solid,
+                     object_mode, require_faces, shape_in, transformed, world_shape)
 from .registry import Tool
 
 _SIDE_LABELS = {"ONE": "One side", "SYMMETRIC": "Symmetric", "BOTH": "Two sides"}
@@ -134,7 +134,7 @@ class BDM_OT_extrude(ChangeTool, FaceDistanceTool, bpy.types.Operator):
                 tools = solids.extrude_tools(
                     shape, ids, self.local(obj, distance), self.side,
                     self.local(obj, distance2), draft)
-            if region(obj) or self.mode == "NEW":
+            if not is_solid(obj) or self.mode == "NEW":  # regions, surfaces
                 loose += [transformed(t, obj.matrix_world) for t in tools]
                 continue
             mode = self.mode
@@ -184,6 +184,9 @@ class BDM_OT_extrude(ChangeTool, FaceDistanceTool, bpy.types.Operator):
             return False
         return True
 
+    def needs_snap_point(self):
+        return False
+
     def point_picked(self, context, point):
         sources = [o for o, _ in self.targets]
         candidates = [o for o in context.visible_objects
@@ -215,7 +218,7 @@ class BDM_OT_push_pull(ChangeTool, FaceDistanceTool, bpy.types.Operator):
         changes, loose, sources = [], [], []
         for obj, ids in self.targets:
             shape = document.get_shape(obj)
-            if region(obj):
+            if not is_solid(obj):  # a sketch region or a surface is a profile
                 loose += [transformed(t, obj.matrix_world)
                           for t in solids.extrude_tools(shape, ids, self.local(obj, value))]
                 sources.append(obj)

@@ -29,7 +29,7 @@ def _target_and_others(context, what):
 def _new_pieces(obj, pieces):
     name = obj.name
     return [Change(obj, pieces[0])] + [
-        Change(None, piece, name, obj.matrix_world.copy()) for piece in pieces[1:]]
+        Change(None, piece, name, obj.matrix_world.copy(), obj) for piece in pieces[1:]]
 
 
 def _curve_normal(context, obj):
@@ -121,11 +121,8 @@ class BDM_OT_cut(ChangeTool, bpy.types.Operator):
         for target in self.targets:
             shape = document.get_shape(target)
             if self.cutters:
-                pieces = [shape]
-                for wires, normal in _local_curves(context, target, self.cutters):
-                    pieces = solids.cut_curves(shape, wires, normal) if len(pieces) == 1 \
-                        else pieces
-                    shape = pieces[0]
+                first, *rest = _local_curves(context, target, self.cutters)
+                pieces = solids.cut_curves(shape, *first, groups=rest)
             else:
                 require_uniform(target)
                 normal = Vector(self.plane.normal)
@@ -186,8 +183,9 @@ class BDM_OT_imprint(ChangeTool, bpy.types.Operator):
     def compute(self, context, value):
         shape = document.get_shape(self.target)
         drawn = [o for o in self.others if is_curve(o)]
-        for wires, normal in _local_curves(context, self.target, drawn):
-            shape = solids.imprint(shape, wires, normal)
+        if drawn:
+            first, *rest = _local_curves(context, self.target, drawn)
+            shape = solids.imprint(shape, *first, groups=rest)
         for other in self.others:
             if other not in drawn:
                 shape = solids.imprint(shape, other=shape_in(self.target, other))

@@ -174,6 +174,9 @@ class BDM_OT_revolve(ChangeTool, bpy.types.Operator):
         self.axis_origin, self.axis_direction = line
         self.axis = "CUSTOM"
 
+    def needs_snap_point(self):
+        return not self._picking_edge
+
     def point_picked(self, context, point):
         if self._picking_edge:
             self._picking_edge = False
