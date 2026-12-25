@@ -123,8 +123,8 @@ class BDM_OT_revolve(ChangeTool, bpy.types.Operator):
 
     def _overlay(self, origin, direction):
         o, d = Vector(origin), Vector(direction).normalized()
-        ui.sketch = SketchOverlay(guides=[[tuple(o - d * 5.0), tuple(o + d * 5.0)]],
-                                  points=[tuple(o)])
+        ui.sketch = SketchOverlay(lines=[[tuple(o - d * 5.0), tuple(o + d * 5.0)]],
+                                  points=[tuple(o)], dashed=True)
 
     def value_from_mouse(self, context, mouse):
         moved = mouse[0] - self._start[0]
@@ -140,7 +140,7 @@ class BDM_OT_revolve(ChangeTool, bpy.types.Operator):
     def hud_options(self):
         items = [(a, f"Axis {a}", self.axis == a) for a in ("X", "Y", "Z")]
         return (*items, ("EDGE", "Pick edge", False), ("PICK", "2 points", self.axis == "CUSTOM"),
-                ("MODE", self.mode.title(), self.mode != "AUTO"))
+                ("MODE", f"Mode: {self.mode.title()}", self.mode != "AUTO"))
 
     def hud_option(self, context, option_id):
         if option_id == "EDGE":

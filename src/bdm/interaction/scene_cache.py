@@ -113,7 +113,15 @@ def cast(objects, origin, direction):
             continue
         point = matrix @ location
         distance = (point - origin).length
-        if best is None or distance < best[3]:
+        # A sketch region lies exactly on the face it was drawn on: it must win
+        # the tie, or it could never be clicked.
+        if best is None:
+            wins = True
+        else:
+            tie = abs(distance - best[3]) <= 1e-5 * max(1.0, distance)
+            region, held = "bdm_regions" in obj, "bdm_regions" in best[0]
+            wins = region if tie and region != held else distance < best[3]
+        if wins:
             best = (obj, index, point, distance)
     return best
 

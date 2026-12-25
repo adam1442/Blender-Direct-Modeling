@@ -147,6 +147,8 @@ def _widget(w, s):
         _text(w.hotkey, w.x + w.w - 8 * s, middle, 10.0 * s, MUTED, align="RIGHT")
     elif w.kind == "title":
         _text(w.label, w.x + 6 * s, middle, 12.0 * s, ACCENT)
+    elif w.kind == "field" and not w.hotkey:  # a full-width message row
+        _text(w.label, w.x + 6 * s, middle, size, ERROR, w.w - 8 * s)
     elif w.kind == "field":
         _text(w.label, w.x + 6 * s, middle, size, MUTED, w.w * 0.4)
         _text(w.hotkey, w.x + w.w - 6 * s, middle, size,

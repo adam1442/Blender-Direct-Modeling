@@ -166,13 +166,14 @@ class ChangeTool(ShapeTool):
         if self.is_idle(value):
             self.restore(context)
             return
+        # A previous preview body must not take part in the next computation.
+        self._drop_temps(context)
         changes = self.compute(context, value)
         updated = [c.target for c in changes if c.target is not None]
         for obj in self._touched:
             if obj not in updated:
                 document.rebuild(obj)
         self._touched = updated
-        self._drop_temps(context)
         for change in changes:
             if change.target is None:
                 temp = document.create_object(context, change.shape, "BDM Preview")
@@ -208,6 +209,7 @@ class ChangeTool(ShapeTool):
     def apply(self, context, value):
         if self.is_idle(value):
             raise InvalidInputError(f"{self.value_name} is zero: nothing to do")
+        self.restore(context)  # the preview must not take part
         changes = self.compute(context, value)
         # Everything fallible happens before any Blender data changes.
         prepared = [
@@ -216,7 +218,6 @@ class ChangeTool(ShapeTool):
             for c in changes
         ]
         consumed = list(self.consumed)
-        self.restore(context)
         for change, data in zip(changes, prepared):
             if change.target is not None:
                 document.commit(change.target, data)

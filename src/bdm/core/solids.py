@@ -14,14 +14,17 @@ from OCP.BRepAlgoAPI import (
     BRepAlgoAPI_Section,
     BRepAlgoAPI_Splitter,
 )
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_Transform
+from OCP.BRepBuilderAPI import (
+    BRepBuilderAPI_MakeFace,
+    BRepBuilderAPI_MakeVertex,
+    BRepBuilderAPI_Transform,
+)
 from OCP.BRepFeat import BRepFeat_SplitShape
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepOffsetAPI import BRepOffsetAPI_DraftAngle
 from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
-from OCP.TopoDS import TopoDS_Face
 
 from . import curves, ops
 from .booleans import distance, input_problems, run
@@ -70,6 +73,10 @@ def _moved(shape, vector):
     trsf = gp_Trsf()
     trsf.SetTranslation(gp_Vec(*vector))
     return BRepBuilderAPI_Transform(shape, trsf, True).Shape()
+
+
+def _vertex(point):
+    return BRepBuilderAPI_MakeVertex(gp_Pnt(*point)).Vertex()
 
 
 def centroid(shape):
@@ -467,7 +474,15 @@ def imprint(shape, wires=(), normal=None, other=None):
 
     def build():
         tools = [other] if other is not None else curve_sheets(shape, list(wires), normal)
-        by_face = []  # (face, [edges])
+        topology = Topology(shape)
+        faces = []
+        for index in range(topology.face_count):
+            face = topology.face(index)
+            flat = plane_of(face)
+            if other is None and flat and abs(_dot(flat[0], _unit(normal))) < 1e-6:
+                continue  # the face is seen edge-on by the projection
+            boundary = curves.compound([e for e in explore(face, EDGE)])
+            faces.append((face, boundary, []))
         for tool in tools:
             section = BRepAlgoAPI_Section(shape, tool, False)
             section.ComputePCurveOn1(True)
@@ -476,18 +491,16 @@ def imprint(shape, wires=(), normal=None, other=None):
             if not section.IsDone():
                 raise OperationFailedError("Imprint: the intersection failed")
             for edge in explore(section.Shape(), EDGE):
-                face = TopoDS_Face()
-                if not section.HasAncestorFaceOn1(edge, face):
-                    continue
-                flat = plane_of(face)
-                if other is None and flat and abs(_dot(flat[0], _unit(normal))) < 1e-6:
-                    continue  # the face is seen edge-on by the projection
-                for owner, edges in by_face:
-                    if owner.IsSame(face):
-                        edges.append(as_edge(edge))
-                        break
-                else:
-                    by_face.append((face, [as_edge(edge)]))
+                # Coplanar faces give no ancestor information, so place each
+                # section edge by geometry: inside a face, not on its border.
+                samples = curves.sample(as_edge(edge), 8)
+                probes = [_vertex(samples[len(samples) // 2])] if len(samples) > 2 else [
+                    _vertex(tuple((a + b) / 2 for a, b in zip(samples[0], samples[-1])))]
+                for face, boundary, found in faces:
+                    if all(distance(v, face) < 1e-6 and distance(v, boundary) > 1e-6
+                           for v in probes) and not any(edge.IsSame(e) for e in found):
+                        found.append(as_edge(edge))
+        by_face = [(face, found) for face, _, found in faces if found]
         if not by_face:
             raise InvalidInputError("Imprint: the curve or body does not cross any face")
         splitter = BRepFeat_SplitShape(shape)

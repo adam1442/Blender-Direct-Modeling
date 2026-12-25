@@ -10,6 +10,7 @@ snapping and Shift precision are handled here for every tool.
 """
 
 import math
+import textwrap
 import time
 
 import bpy
@@ -253,8 +254,9 @@ class ModalTool:
         if self.value_kind:
             fields.append((self.value_name, self._value_text(context, self._current)))
         fields.extend(self.extra_fields())
-        if self._problem:
-            fields.append(("Problem", self._problem))
+        if self._problem:  # wrapped, so the reason and the advice are not cut off
+            fields.append(("Problem", ""))
+            fields.extend((line, "") for line in textwrap.wrap(self._problem, 34))
         ui.hud = ToolHud(self.bl_label, tuple(fields), tuple(self.hud_options()), self.hint)
         from .mode import session
 
@@ -281,6 +283,8 @@ class ModalTool:
         self._last = time.monotonic()
         self._cost = self._last - started
         self._update_hud(context)
+        if context.area:  # timer refreshes would otherwise stay invisible
+            context.area.tag_redraw()
 
     def _finish(self, context, outcome):
         self._state.to(outcome)

@@ -285,6 +285,14 @@ def test_imprint_line_circle_and_body():
         solids.imprint(box(), [primitives.make_circle(5.0)], (0, 0, 1))
 
 
+def test_imprint_body_with_coplanar_faces():
+    result = solids.imprint(box(), other=box(at=(1.0, 0.0, 0.0)))
+    close(result, 8.0)
+    assert Topology(result).face_count == 10  # top, bottom and both sides divided
+    with pytest.raises(InvalidInputError):
+        solids.imprint(box(), other=box(at=(2.0, 0.0, 0.0)))
+
+
 def test_imprinted_face_can_be_pushed_and_imprints_survive():
     result = solids.imprint(box(), [primitives.make_circle(0.5)], (0, 0, 1))
     from bdm.core.measure import area

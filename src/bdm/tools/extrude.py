@@ -154,7 +154,7 @@ class BDM_OT_extrude(ChangeTool, FaceDistanceTool, bpy.types.Operator):
     def hud_options(self):
         return (
             ("SIDE", _SIDE_LABELS[self.side], self.side != "ONE"),
-            ("MODE", _MODE_LABELS[self.mode], self.mode != "AUTO"),
+            ("MODE", f"Mode: {_MODE_LABELS[self.mode]}", self.mode != "AUTO"),
             ("TARGET", "Up to object", bool(self.to_object)),
         )
 
