@@ -4,6 +4,24 @@ Get the zip: GitHub > Actions > latest green **CI** run > artifact `extension` (
 Preferences > Get Extensions > Install from Disk. *Expect:* enabled, no errors.
 Delete the default cube, then 3D View header > **Direct Modeling**.
 
+## Phase 5: solids and booleans
+Start from an empty scene in Direct Modeling, top view (Numpad 7). Ctrl+Z after any step
+must undo it in one go.
+1. Toolbar Solid > Box: click, click the opposite corner, type 2, Enter. The box stands on the grid; corners snap.
+2. Orbit. Solid > Cylinder: click the middle of a box **side face**, type 0.3, Enter, type 1, Enter: it sticks out of that face.
+3. Press 3, click the box top, E: move the mouse (live preview), press S a few times (one side / symmetric / two sides), type 1, Tab (to Draft), type 15, Enter. Esc in a new run changes nothing.
+4. Add a flat box high above. Select a top face below it, E, T, click the upper box, Enter: the face reaches it.
+5. Click a top face, P, drag outwards then inwards: material is added or removed. Do it on a round face too: the radius changes.
+6. Click a top face, Plane > From Face, draw a circle on it, click inside the circle, P, type -0.5, Enter: a pocket. Again with +0.5: a boss.
+7. Toolbar Plane > World XY. Draw a rectangle to the right of the Y axis, click inside it, V: ring preview with a dashed axis. Type 180, Enter. Then try E and click a straight edge as the axis.
+8. Two overlapping boxes: press 4, click one, Shift+click the other, Q; U, D, I change the result, K keeps the tool, Enter.
+9. Two boxes with a tiny gap (move one by 2.00005): Q, U: the panel explains and offers a fuzzy value; press F, Enter.
+10. Two overlapping boxes, Shift+K (slice): separate pieces.
+11. Select a box (no curve), K: cut by the plane; type 0.3; press B for above/below; Enter.
+12. Draw a line across a box from above (longer than the box). Select line and box (box active), I: face edges appear. Ctrl+Z, then K: two pieces.
+13. Save, close, reopen: all bodies are intact and can still be pushed and pulled.
+14. Watch for slowness while previewing on your PC and report which tool.
+
 ## Phase 4: sketching and curves
 1. Install the zip from CI, open the 3D View, press Direct Modeling. Press Numpad 7 for top view.
 2. Shift+R, click, move: type 4, Tab, type 3, Enter. A 4 x 3 rectangle with a grey face appears.

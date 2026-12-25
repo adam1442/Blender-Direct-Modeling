@@ -4,9 +4,9 @@ A direct-modeling extension for **Blender 5.3, Windows x64**, built on the
 OpenCASCADE kernel: the exact B-rep is the model and the Blender mesh is only
 its display.
 
-**Status: Phase 3.** Direct Modeling mode with its own interface, selection (click, box,
-lasso, chains), snapping, gizmo transforms, primitives, extrude, booleans, fillet/chamfer,
-offset and delete face. No sketch tools or STEP exchange yet.
+**Status: Phase 5.** Direct Modeling mode with its own interface, sketching and curves,
+selection, snapping, transforms, primitives, extrude, push/pull, revolve, booleans, slice,
+cut, imprint, fillet/chamfer, offset and delete face. No STEP exchange yet.
 See [docs/FEATURES.md](docs/FEATURES.md) and [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Install

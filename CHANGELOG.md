@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: Phase 5
+### Added
+- Primitives placed by clicking, with snapping, typed sizes and face alignment.
+- Extrude: symmetric, two sides, draft angle, up to a body; add/cut/new.
+- Push/Pull for faces and sketch regions; Revolve; Slice; Cut; Imprint.
+- Boolean failure reasons and fuzzy-value retry.
+### Fixed
+- Offsetting past a cylinder or sphere radius produced a mirrored body.
+- A sketch region drawn on a face could not be clicked.
+- Redrawing an identical sketch after deleting it gave no region face.
+- Long problem messages were cut off in the tool panel.
+
 ## Unreleased: Phase 4
 ### Added
 - Construction planes (world, face, 3-point), plane grid and view alignment.

@@ -62,3 +62,15 @@ Apply Scale (or Blender's Apply Scale).
 | 51 | Modal previews draw overlay polylines; Blender data changes only on confirm | Cheap on a weak PC, one undo step, and cancel cannot damage geometry. |
 | 52 | Through-point splines get a knot at every passage point | Points can be read back from the B-rep, so no separate copy can go stale. |
 | 53 | Live-dimension logic is bpy-free (`interaction/sketch_state.py`) | It can be unit tested in CI, which cannot drive a window. |
+| 54 | Booleans diagnose by result (volume, solid count, gap) plus `BRepAlgoAPI_Check` | This OCP build exposes no `HasErrors`, and OCCT often "succeeds" with an empty or unchanged shape. |
+| 55 | A union that merges nothing and a difference that removes nothing are errors | Silently doing nothing (or eating the tool body) is worse than a reason. |
+| 56 | Fuzzy values are offered, never applied by themselves | Fuzziness changes geometry, so it is the user's choice. The suggestion is tested before it is shown. |
+| 57 | Seam clean-up protects edges that already split one surface | Otherwise the next boolean or extrude erases imprints. |
+| 58 | Region / surface profiles: overlap cuts, resting contact adds, else new body | Direction-based add/cut without asking; Mode (B) overrides. |
+| 59 | Push/pull uses kernel face offset, falling back to prisms for flat faces; imprinted faces use prisms directly | Offset keeps neighbours (drafted sides, hole radius); coplanar neighbours cannot be extended. |
+| 60 | Offsets that take a cylinder or sphere radius through zero are refused | OCCT builds the mirrored surface and it passes validation. |
+| 61 | Extrude up to a body splits a long prism and keeps the part on the face | Works for flat, slanted, curved and solid targets; `BRepFeat` "until" forms are fragile. |
+| 62 | Positive draft widens, measured from the source face, also for both sides | Predictable for new bodies and cuts. |
+| 63 | Preview bodies are draft meshes without a B-rep, removed before any computation | A preview that looks like a body gets booleaned with itself. |
+| 64 | Placed primitives keep canonical axis-aligned B-reps; orientation is the object's rotation | Exact, and redo only needs `origin`, `rotation` and sizes. |
+| 65 | Imprint places section edges on faces by geometry and splits crossings first | `HasAncestorFaceOn1` returns nothing on coplanar faces. |

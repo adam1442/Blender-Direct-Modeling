@@ -10,6 +10,18 @@ IDs are permanent. Never renumber them.
 - **SIM-L** `scripts/test_gui_linux.sh`: simulated mouse and keyboard input in that same
   Linux window. Repeatable, but not part of CI.
 
+## Phase 5: solid creation and booleans
+Status per tool is in the Tools table below (PRM-*, SLD-*, BOL-*). **CI-B** here is
+`tests/blender/solids.py`; **SIM-L** is `tests/gui/solids.py` (Linux, not in CI).
+
+| Item | Status | Verified |
+|---|---|---|
+| Primitives: click placement with snapping, typed sizes, on a face or the construction plane | done; cone top radius only in the redo panel | CI-U (steps), CI-B (properties), SIM-L (box, cylinder, on a face) |
+| Extrude: distance, symmetric (each side), two sides, draft angle, up to a body | done | CI-U, CI-B, SIM-L |
+| Extrude / Push-Pull of regions adds, cuts or makes a new body by direction | done | CI-U, CI-B, SIM-L (cut) |
+| Boolean failure reasons, fuzzy-value retry, keep tools | done | CI-U, CI-B, SIM-L (F retry) |
+| Analytic volume, coplanar, touching, multiple-body tests | done | CI-U |
+
 ## Phase 4: sketching and curves
 Status and proof per tool are in the Tools table below (PLN-*, SKT-*, CRV-*).
 SIM-L here is `tests/gui/sketching.py` (Linux, not in CI).
@@ -109,20 +121,20 @@ numbers in the tables below are the older roadmap and only give a suggested orde
 | XFM-002 | Rotate | 1 | done for bodies and curves; no point snapping (Ctrl: angle steps) | CI-B, SIM-L |
 | XFM-003 | Scale | 1 | done for bodies and curves; axis scale uses body axes; no point snapping | CI-B, SIM-L |
 | UI-001 | Command search | 1 | done | CI-B, GUI-L |
-| PRM-001 | Box | 3 (temporary version done) | done | CI-U, CI-B, GUI-L |
-| PRM-002 | Cylinder | 3 (temporary version done) | done | CI-U, CI-B, GUI-L |
-| PRM-003 | Sphere | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |
-| PRM-004 | Cone | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |
-| PRM-005 | Torus | 3 (temporary version done) | done | CI-U, CI-B (interactive drag not clicked) |
-| SLD-001 | Extrude | 3 | partial: flat faces of solids only (no sketch profiles) | CI-U, CI-B, GUI-L |
-| SLD-002 | Push/pull | 3 | todo | - |
-| SLD-003 | Revolve | 3 | todo | - |
-| BOL-001 | Union | 4 | done | CI-U, CI-B; GUI-L preview only |
-| BOL-002 | Difference | 4 | done | CI-U, CI-B, GUI-L |
+| PRM-001 | Box (two corners, height) | 3 | done | CI-U, CI-B, SIM-L |
+| PRM-002 | Cylinder | 3 | done | CI-U, CI-B, SIM-L |
+| PRM-003 | Sphere | 3 | done; interactive placement not simulated | CI-U, CI-B |
+| PRM-004 | Cone | 3 | partial: top radius only via redo panel; placement not simulated | CI-U, CI-B |
+| PRM-005 | Torus | 3 | done; interactive placement not simulated | CI-U, CI-B |
+| SLD-001 | Extrude (symmetric, two sides, draft, up to body) | 3 | done | CI-U, CI-B, SIM-L |
+| SLD-002 | Push/pull faces and regions | 3 | done; complex neighbourhoods may be refused | CI-U, CI-B, SIM-L |
+| SLD-003 | Revolve (plane axes, edge, line, two points; any angle) | 3 | done; two-point picking not simulated | CI-U, CI-B, SIM-L |
+| BOL-001 | Union | 4 | done | CI-U, CI-B, SIM-L |
+| BOL-002 | Difference | 4 | done | CI-U, CI-B, GUI-L (Phase 2) |
 | BOL-003 | Intersect | 4 | done | CI-U, CI-B |
-| BOL-004 | Slice | 4 | todo | - |
-| BOL-005 | Cut | 4 | todo | - |
-| BOL-006 | Imprint | 4 | todo | - |
+| BOL-004 | Slice | 4 | done | CI-U, CI-B, SIM-L |
+| BOL-005 | Cut with curves or the construction plane | 4 | done | CI-U, CI-B, SIM-L (plane) |
+| BOL-006 | Imprint curves or a body | 4 | done | CI-U, CI-B, SIM-L (body) |
 | MOD-001 | Fillet, constant | 5 | done (constant radius) | CI-U, CI-B, GUI-L |
 | MOD-002 | Fillet, variable | 5 | todo | - |
 | MOD-003 | Chamfer | 5 | done (equal distance) | CI-U, CI-B (not clicked) |

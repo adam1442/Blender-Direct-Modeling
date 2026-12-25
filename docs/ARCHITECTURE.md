@@ -8,10 +8,10 @@ interaction ─┘     (bpy)     (no bpy)
 
 | Layer | Contents |
 |---|---|
-| `core/` | `document` (bodies, planes, results), `errors`, `expression`, `chains`, `snap_points`, `serialize`, `topology`, `naming`, `primitives`, `ops`, `transform`, `measure`, `tessellate`, `cache`, `ocp` |
+| `core/` | `document` (bodies, planes, results), `errors`, `expression`, `chains`, `snap_points`, `serialize`, `topology`, `naming`, `primitives`, `ops`, `booleans`, `solids`, `unify`, `transform`, `measure`, `tessellate`, `cache`, `ocp` |
 | `bridge/` | `document` (object storage, mesh cache, id attributes), `sync` (load, undo, redo, duplicate) |
 | `tools/` | `registry` (the only tool list) and one module per tool family |
-| `interaction/` | `mode` (enter/restore), `router` (click, box, lasso, hover, keys), `modal` (tool base), `scene_cache`, `picking`, `snapping`; pure: `pick_math`, `snap_math`, `gizmo_math`, `tool_state`, `numeric`, `keymap`, `state` |
+| `interaction/` | `mode` (enter/restore), `router` (click, box, lasso, hover, keys), `modal` (tool base), `scene_cache`, `picking`, `snapping`; pure: `pick_math`, `snap_math`, `gizmo_math`, `tool_state`, `place_state`, `numeric`, `keymap`, `state` |
 | `ui/` | `layout` (pure), `draw` (gpu/blf), `panel`, generated `icons_data` |
 
 ## Invariants

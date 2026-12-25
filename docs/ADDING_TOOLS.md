@@ -70,3 +70,8 @@ Class attributes: `value_kind` (`LENGTH`, `ANGLE`, `FACTOR`, `None`), `value_nam
 - Handles can only be grabbed while `follow_mouse` is False, so that a click always
   confirms a tool that follows the mouse.
 - Unit letters typed after a number go to the value, not to your `key`.
+
+## Tools that add or remove bodies
+Subclass `tools/common.ChangeTool`. `compute` returns `[Change(target or None, shape, ...)]`
+without touching Blender data and sets `self.consumed` to bodies the operation uses up.
+Preview, cancel and the single undo step are handled for you.

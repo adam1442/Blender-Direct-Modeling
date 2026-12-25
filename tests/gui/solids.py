@@ -129,6 +129,9 @@ def scenario():
     yield from d.click(d.screen((0, 0, 1)))
     yield from d.key("E", unicode="e")
     check(ui.hud.title == "Extrude", "E starts extrude")
+    for label in ("Symmetric", "Two sides", "One side"):
+        yield from d.key("S", unicode="s")
+        check(any(text == label for _, text, _ in ui.hud.options), f"S switches to {label}")
     yield from type_text("1")
     yield from d.key("TAB")
     check(any(label == "Draft" for label, _ in ui.hud.fields), "Tab moves to the draft angle")
@@ -239,8 +242,13 @@ def scenario():
     with bpy.context.temp_override(**context):
         bpy.ops.bdm.add_box(width=2, depth=2, height=2)
     yield 0.3
-    start("cut")
+    yield from d.key("K", unicode="k")
     yield 0.6
+    check(ui.hud is not None and ui.hud.title == "Cut", "K starts cut")
+    yield from d.key("B", unicode="b")
+    check(("ABOVE", "Keep above", True) in ui.hud.options, "B cycles the kept side")
+    yield from d.key("B", unicode="b")
+    yield from d.key("B", unicode="b")
     d.shot("cut_preview")
     check(len(bpy.context.scene.objects) == 2, "the preview shows the second piece")
     yield from type_text("0.5")
@@ -314,8 +322,12 @@ def scenario():
             obj.select_set(True)
         bpy.context.view_layer.objects.active = first
         yield 0.3
-        start(operator)
+        if operator == "slice":
+            yield from d.key("K", shift=True)
+        else:
+            yield from d.key("I", unicode="i")
         yield 0.6
+        check(ui.hud is not None and ui.hud.title.lower() == operator, f"hotkey starts {operator}")
         yield from d.key("RET")
         check(ui.hud is None and check_(), f"{operator} confirmed: {ui.message}")
 
