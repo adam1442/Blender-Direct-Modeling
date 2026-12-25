@@ -4,7 +4,7 @@
 import bpy
 
 from ..bridge import document
-from ..core import ops, transform
+from ..core import booleans, ops, transform
 from ..core.errors import InvalidInputError
 from ..interaction.modal import ShapeTool
 from ..interaction.state import ui
@@ -32,12 +32,16 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
     bl_label = "Boolean"
     bl_description = "Combine selected bodies into the active one"
     value_kind = None
-    hint = "U union  D difference  I intersect  K keep tools  |  Enter / LMB / RMB confirm  |  Esc cancel"
+    hint = "U union  D difference  I intersect  K keep tools  F fuzzy retry  |  Enter / LMB / RMB confirm  |  Esc cancel"
 
     operation: bpy.props.EnumProperty(
         name="Operation", items=[(o, o.title(), "") for o in ops.BOOLEANS], default="DIFFERENCE"
     )
     keep_tools: bpy.props.BoolProperty(name="Keep Tool Bodies", default=False)
+    fuzzy: bpy.props.FloatProperty(
+        name="Fuzzy Value", default=0.0, min=0.0, max=booleans.MAX_FUZZY, precision=5,
+        subtype="DISTANCE", unit="LENGTH", options={"SKIP_SAVE"},
+        description="Treat geometry closer than this as touching")
     value: bpy.props.FloatProperty(options={"HIDDEN"})
 
     def prepare(self, context):
@@ -48,6 +52,7 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
             raise InvalidInputError(
                 "Press 4, click the body to keep last, Shift+click to add the others"
             )
+        self._suggested = None
         self.target = target
         self.others = [o for o in bodies if o != target]
 
@@ -62,7 +67,14 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
 
     def compute(self, context, value):
         shapes = [_in_frame(self.target, o) for o in self.others]
-        return [(self.target, ops.boolean(self.operation, document.get_shape(self.target), shapes))]
+        try:
+            result = ops.boolean(self.operation, document.get_shape(self.target), shapes,
+                                 self.local(self.target, self.fuzzy))
+        except booleans.BooleanError as exc:
+            self._suggested = exc.fuzzy
+            raise
+        self._suggested = None
+        return [(self.target, result)]
 
     def preview(self, context, value):
         super().preview(context, value)
@@ -88,16 +100,25 @@ class BDM_OT_boolean(ShapeTool, bpy.types.Operator):
 
     def hud_options(self):
         items = [(o, o.title(), self.operation == o) for o in ops.BOOLEANS]
-        return (*items, ("KEEP", "Keep tools", self.keep_tools))
+        fuzzy = f"Fuzzy {self.fuzzy:g}" if self.fuzzy else "Fuzzy off"
+        return (*items, ("KEEP", "Keep tools", self.keep_tools),
+                ("FUZZY", fuzzy, self.fuzzy > 0))
 
     def hud_option(self, context, option_id):
         if option_id == "KEEP":
             self.keep_tools = not self.keep_tools
+        elif option_id == "FUZZY":
+            # Take the value the failure message offered, else step through.
+            steps = booleans.FUZZY_STEPS
+            larger = [s for s in steps if s > self.fuzzy + 1e-9]
+            self.fuzzy = self._suggested or (larger[0] if larger else 0.0)
+            self._suggested = None
         else:
             self.operation = option_id
 
     def key(self, context, event):
-        choices = {"U": "UNION", "D": "DIFFERENCE", "I": "INTERSECT", "K": "KEEP"}
+        choices = {"U": "UNION", "D": "DIFFERENCE", "I": "INTERSECT", "K": "KEEP",
+                   "F": "FUZZY"}
         if event.type == "Q":
             names = list(ops.BOOLEANS)
             self.operation = names[(names.index(self.operation) + 1) % len(names)]
