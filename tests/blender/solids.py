@@ -266,6 +266,16 @@ def test_undo_and_persistence_of_new_bodies():
     near(volume(bpy.data.objects[name]), 8.0, "and restores the solid")
 
 
+def test_regions_return_for_an_identical_sketch():
+    reset()
+    for attempt in (1, 2):
+        run(bpy.ops.bdm.sketch, shape="RECT_CORNER", points="0,0;1,1")
+        check(any("bdm_regions" in o for o in bpy.context.scene.objects),
+              f"region face exists (sketch {attempt})")
+        for obj in list(bpy.data.objects):  # as the outliner would delete them
+            bpy.data.objects.remove(obj)
+
+
 def test_placed_primitive_properties():
     reset()
     check(bpy.ops.bdm.add_box(width=1, depth=2, height=3, placed=True, origin=(1, 2, 3),
@@ -285,6 +295,7 @@ def main():
     test_boolean_fuzzy_and_keep()
     test_slice_cut_imprint()
     test_undo_and_persistence_of_new_bodies()
+    test_regions_return_for_an_identical_sketch()
     test_placed_primitive_properties()
 
 

@@ -207,6 +207,19 @@ def test_push_pull_hole_radius():
     close(solids.push_pull(drilled, [hole], 0.2), 8 - math.pi * 0.09 * 2)
 
 
+def test_push_pull_cannot_turn_a_radius_inside_out():
+    cylinder = primitives.make_cylinder(1.0, 2.0)
+    side = next(i for i in range(3) if not ops.is_planar(cylinder, i))
+    with pytest.raises(KernelError, match="radius"):
+        solids.push_pull(cylinder, [side], -1.5)
+    drilled = booleans.boolean("DIFFERENCE", box(), [primitives.make_cylinder(0.5, 4.0)])
+    hole = next(i for i in range(Topology(drilled).face_count) if not ops.is_planar(drilled, i))
+    # The hole's normal points at its axis: pulling by more than the radius closes it.
+    with pytest.raises(KernelError, match="radius"):
+        solids.push_pull(drilled, [hole], 0.7)
+    close(solids.push_pull(drilled, [hole], -0.2), 8 - math.pi * 0.49 * 2)
+
+
 # --- revolve --------------------------------------------------------------------
 def profile():
     """1 <= x <= 2, -0.5 <= y <= 0.5 in the XY plane."""

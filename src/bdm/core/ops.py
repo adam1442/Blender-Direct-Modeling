@@ -4,6 +4,7 @@
 import math
 
 from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import (
     BRepAlgoAPI_Cut,
     BRepAlgoAPI_Defeaturing,
@@ -14,7 +15,7 @@ from OCP.BRepGProp import BRepGProp_Face
 from OCP.BRepOffset import BRepOffset_MakeOffset, BRepOffset_Mode
 from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
 from OCP.BRepTools import BRepTools
-from OCP.GeomAbs import GeomAbs_JoinType
+from OCP.GeomAbs import GeomAbs_JoinType, GeomAbs_SurfaceType
 from OCP.GeomLib import GeomLib_IsPlanarSurface
 from OCP.gp import gp_Pnt, gp_Vec
 from OCP.ShapeFix import ShapeFix_Solid
@@ -188,6 +189,33 @@ def extrude_profile(shape, face_ids, distance):
     return _tidy(result, "Extrude")
 
 
+def _check_radii(shape, face_ids, distance):
+    """Refuse offsets that would take a radius through zero: the kernel would
+    silently build the mirrored surface instead."""
+    topology = Topology(shape)
+    for index in face_ids or range(topology.face_count):
+        surface = BRepAdaptor_Surface(topology.face(index))
+        kind = surface.GetType()
+        if kind == GeomAbs_SurfaceType.GeomAbs_Cylinder:
+            cylinder = surface.Cylinder()
+            radius, origin = cylinder.Radius(), cylinder.Location()
+            axis = cylinder.Axis().Direction()
+            axis = (axis.X(), axis.Y(), axis.Z())
+        elif kind == GeomAbs_SurfaceType.GeomAbs_Sphere:
+            sphere = surface.Sphere()
+            radius, origin, axis = sphere.Radius(), sphere.Location(), (0.0, 0.0, 0.0)
+        else:
+            continue
+        point, normal = face_frame(shape, index)
+        offset = (point[0] - origin.X(), point[1] - origin.Y(), point[2] - origin.Z())
+        along = sum(a * b for a, b in zip(offset, axis))
+        radial = [a - along * b for a, b in zip(offset, axis)]
+        outward = 1.0 if sum(a * b for a, b in zip(radial, normal)) > 0 else -1.0
+        if radius + outward * distance <= 1e-6:
+            raise OperationFailedError(
+                f"The distance is larger than the radius ({radius:.4g}): use a smaller distance")
+
+
 def offset_faces(shape, face_ids, distance):
     """Move faces along their normals, extending the neighbouring faces.
 
@@ -198,6 +226,7 @@ def offset_faces(shape, face_ids, distance):
         raise InvalidInputError("Offset distance must not be zero")
     topology = Topology(shape)
     faces = [topology.face(i) for i in sorted(set(face_ids))]
+    _check_radii(shape, sorted(set(face_ids)), distance)
 
     def build():
         maker = BRepOffset_MakeOffset()

@@ -144,8 +144,9 @@ def region_objects(scene):
 
 
 def _signature(objects, stored):
+    # The body id makes an identical curve drawn again count as a change.
     items = sorted(
-        content_hash(o[document.PROP_BREP])
+        o.get(document.PROP_ID, "") + content_hash(o[document.PROP_BREP])
         + repr([round(v, 5) for row in o.matrix_world for v in row]) for o in objects)
     return content_hash("|".join(items + [repr(planes.key(p)) for p in stored]))
 

@@ -264,6 +264,42 @@ def scenario():
     check(len(solids()) == 1 and close(volume(solids()[0]), 0.75 * math.pi),
           f"quarter ring {[volume(o) for o in solids()]} {ui.message}")
 
+    # --- revolve about an edge picked by click ---------------------------------------
+    clear()
+    with bpy.context.temp_override(**context):
+        bpy.ops.bdm.sketch(shape="RECT_CORNER", points="1,-0.5;2,0.5")
+    yield 0.5
+    yield from d.click(d.screen((1.5, 0, 0)))
+    yield from d.key("V", unicode="v")
+    yield from d.key("E", unicode="e")
+    yield from d.click(d.screen((1, 0.2, 0)))
+    check(("Axis", "Picked") in ui.hud.fields, f"E picks an edge as the axis {ui.hud.fields}")
+    yield from d.key("RET")
+    check(len(solids()) == 1 and close(volume(solids()[0]), math.pi),
+          f"solid of revolution about that edge {[volume(o) for o in solids()]}")
+
+    # --- a primitive placed on the side face of a body follows that face -------------
+    clear()
+    with bpy.context.temp_override(**context):
+        bpy.ops.bdm.add_box(width=4, depth=4, height=4)
+    view((math.pi / 2, 0.0, 0.0))  # looking at the -Y face
+    yield 0.6
+    start("add_cylinder")
+    yield 0.3
+    yield from d.click(d.screen((0, -2, 0)))
+    yield from type_text("0.5")
+    yield from d.key("RET")
+    yield from type_text("1")
+    yield from d.key("RET")
+    added = [o for o in solids() if close(volume(o), math.pi * 0.25)]
+    check(len(added) == 1, "cylinder placed on the face")
+    bpy.context.view_layer.update()
+    axis = added[0].matrix_world.to_3x3() @ Vector((0, 0, 1))
+    check(abs(axis.y + 1) < 1e-3 and abs(added[0].location.y + 2.5) < 1e-3,
+          f"it stands out of the face {tuple(axis)} {tuple(added[0].location)}")
+    view((0, 0, 0))
+    yield 0.3
+
     # --- slice and imprint by keys ---------------------------------------------------
     for operator, check_ in (("slice", lambda: len(solids()) == 2),
                              ("imprint", lambda: "done" in ui.message)):
